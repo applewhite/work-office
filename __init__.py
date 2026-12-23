@@ -20,17 +20,27 @@ def register(ctx):
     from . import server
 
     data = Path(os.environ.get("WORK_OFFICE_FOLDER") or Path.home() / "AI사무실")
-    house, leave = {}, threading.Event()
+    leave, door, house = threading.Event(), threading.Lock(), {}
 
     def run():
         try:
-            house["key"] = server.core.only_one(data / ".열림", leave)  # 게이트웨이를 다시 켤 때는 앞의 것이 닫히기를 기다린다
-            if not house["key"]:
+            key = server.core.only_one(data / ".열림", leave)  # 게이트웨이를 다시 켤 때는 앞의 것이 닫히기를 기다린다
+            if not key:
                 return
             first = not (data / "워크컴퍼니").exists()
             h = server.Hermes.inside(HERE.parents[1], hermes_command(), data)
-            httpd, house["stop"] = server.open_house(h, data, int(os.environ.get("WORK_OFFICE_PORT") or 8942), "office-", spare=7)
-            house["httpd"], url = httpd, f"http://127.0.0.1:{httpd.server_port}"
+            httpd, stop = server.open_house(h, data, int(os.environ.get("WORK_OFFICE_PORT") or 8942), "office-", spare=7)
+
+            def shut():
+                stop.set()
+                httpd.server_close()
+                h.stop_login()
+                key.close()
+            with door:  # 여는 도중에 Hermes가 꺼졌으면 여기서 닫는다
+                if leave.is_set():
+                    return shut()
+                house.update(httpd=httpd, shut=shut)
+            url = f"http://127.0.0.1:{httpd.server_port}"
             print("AI 사무실:", url, flush=True)
             if first and not os.environ.get("WORK_OFFICE_QUIET"):  # 처음 깐 날 한 번만 브라우저에 띄운다
                 webbrowser.open(url)
@@ -41,11 +51,9 @@ def register(ctx):
     threading.Thread(target=run, name="work-office", daemon=True).start()
 
     def close():
-        leave.set()
-        if "httpd" in house:
-            house["stop"].set()
+        with door:
+            leave.set()
+        if house:
             house["httpd"].shutdown()
-            house["httpd"].server_close()
-        if house.get("key"):
-            house["key"].close()
+            house["shut"]()
     ctx.on_unload(close)

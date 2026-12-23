@@ -21,5 +21,6 @@ jobs:
           powershell -ExecutionPolicy Bypass -File $env:RUNNER_TEMP\install.ps1 -NonInteractive -NoGatewayService -SkipBrowser -SkipComputerUse
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$env:LOCALAPPDATA\hermes\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: 이 저장소를 수강생처럼 설치해 수업 순서대로 돌리기
-        run: python -B tests/real_hermes.py hermes ${{ github.repository }} --here
+      # main에서는 수강생처럼 공개 주소로 설치하고, 다른 가지에서는 아직 공개하지 않은 이 커밋을 폴더째 넣어 본다
+      - name: 사무실을 설치해 수업 순서대로 돌리기
+        run: python -B tests/real_hermes.py hermes ${{ github.ref_name == 'main' && github.repository || '.' }} --here

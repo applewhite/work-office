@@ -335,8 +335,8 @@ function face(cvs,lk,s=1){const k=cvs.getContext('2d');k.imageSmoothingEnabled=f
 const STATE={wait:['기다리는 중',''],sent:['맡겼습니다','busy'],busy:['읽는 중','busy'],retry:['다시 읽는 중','busy'],limit:['사용 한도에 걸림','busy'],done:['접수 끝','done'],hold:['대표에게 물어봄','hold'],closed:['대표가 정함','done']},WORKING=['sent','busy','retry','limit'];
 const chip=m=>{const [t,c]=STATE[m.state],e=el('span','chip '+c,t);if(LIVE&&WORKING.includes(m.state)){e.dataset.t0=m.t0;e.dataset.t=t;tick(e)}return e};
 const tick=e=>{const s=Math.round(Date.now()/1000-e.dataset.t0);e.textContent=e.dataset.t+(s>3?` ${s}초`:'')};
-let LINK='checking',shown=null;const cut=()=>['need','bad'].includes(LINK),notyet=()=>LINK!=='ok';
-const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Office':'1'},body:JSON.stringify({office:OFFICE,...d})}),j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+let LINK='checking',BOOT='',shown=null;const cut=()=>['need','bad'].includes(LINK),notyet=()=>LINK!=='ok';
+const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Office':'1','X-Boot':BOOT},body:JSON.stringify({office:OFFICE,...d})}),j=await r.json();if(!r.ok)throw new Error(j.error);return j};
 let top0=0;
 const said=m=>{const i=m.way.findLastIndex(s=>[ACT.kanban_complete,ACT.kanban_block].includes(s.tool)&&!s.stopped);return i>=0&&m.way.slice(i+1).some(s=>'ai'in s)}; // 일을 마친 뒤의 마무리 말까지 기록됐는가
 function ui(){
@@ -363,7 +363,7 @@ function detail(){const m=M(sel),d=$('detail'),focused=document.activeElement?.i
 function staff(){const s=$('staff'),c=S.card[MAIN];s.textContent='';
   if(!c){s.style.gridTemplateColumns='minmax(0,1fr) auto';const h=el('h2','',`${OFFICE==='mine'?'내 사무실':'워크컴퍼니'}에는 아직 직원이 없습니다`),p=el('p','','문 앞에 메일이 쌓여 있습니다. 접수 담당을 뽑아 주세요.');if(OFFICE==='mine')p.textContent='고객 문의를 받을 접수 담당을 뽑아 주세요.';s.append(h);if(LIVE){const a=el('div','acts'),b=el('button','main','접수 담당 뽑기');b.type='button';b.disabled=notyet();b.onclick=hire;a.style.gridColumn='2';a.append(b);s.append(a)}s.append(p);return}
   s.style.gridTemplateColumns='';const k=mk(38,38);face(k,look(MAIN));const h=el('h2','',c.name),a=el('div','acts'),tools=(SET?SET.tools:[]).filter(t=>c.tools.includes(t.key)).map(t=>t.name).join(', ');h.append(el('small','',`접수 담당 · 책임자 ${c.owner||'대표'}`));s.append(k,h,a,el('p','',`${(SET?SET.models:[]).find(m=>m.id===c.model)?.name||c.model} · 할 수 있는 일: ${tools}`));
-  if(LIVE)for(const [t,f] of S.bot[MAIN].fail?[['다시 앉히기',()=>post('/settle',{seat:MAIN}).catch(oops)]]:[['지침서·도구 고치기',hire],['직원 폴더 보기',files]]){const b=el('button',S.bot[MAIN].fail?'main':'',t);b.type='button';b.onclick=f;a.append(b)}
+  if(LIVE)for(const [t,f] of S.bot[MAIN].fail?[['다시 앉히기',v=>{v.target.disabled=true;post('/settle',{seat:MAIN}).catch(oops)}]]:[['지침서·도구 고치기',hire],['직원 폴더 보기',files]]){const b=el('button',S.bot[MAIN].fail?'main':'',t);b.type='button';b.onclick=f;a.append(b)}
   if(S.bot[MAIN].fail)s.lastChild.textContent='자리에 앉히지 못했습니다. 인터넷 연결을 확인하고 [다시 앉히기]를 눌러 주세요.'}
 const oops=e=>{toast(e.message);ui()};
 /* ── 처음부터 다시, 지난 사무실 되돌리기 ── */
@@ -371,7 +371,7 @@ const swap=(name,b)=>{b.disabled=true;post('/swap',{name}).then(()=>location.rel
 $('clear').onclick=()=>{$('otitle').textContent='처음부터 다시';$('otext').textContent=`지금 사무실을 치워 두고 빈 사무실을 엽니다. ${S.card[MAIN]?.name||'직원'}의 지침서와 메모는 지우지 않으니 ‘지난 사무실 열기’로 되돌릴 수 있습니다.`;$('olist').textContent=$('omsg').textContent='';$('ook').hidden=false;$('ook').disabled=false;$('odlg').showModal()};
 $('ook').onclick=()=>swap('',$('ook'));$('ono').onclick=()=>$('odlg').close();
 $('old').onclick=async()=>{const all=await(await fetch('/old?office='+OFFICE)).json(),u=$('olist');$('otitle').textContent='지난 사무실 열기';$('otext').textContent='되돌리면 그때의 직원과 지침서, 메일과 메모가 돌아옵니다. 지금 사무실은 대신 치워 둡니다.';$('omsg').textContent=u.textContent='';$('ook').hidden=true;
-  for(const o of all){const li=el('li'),a=el('div'),b=el('button','','되돌리기');b.type='button';a.append(el('b','',o.when),el('small','',`접수 담당 ${o.who} · 메일 ${o.mails}통`));b.onclick=()=>swap(o.name,b);li.append(a,b);u.append(li)}$('odlg').showModal()};
+  for(const o of all){const li=el('li'),a=el('div'),b=el('button','','되돌리기');b.type='button';a.append(el('b','',o.when),el('small','',`${o.who?`접수 담당 ${o.who}`:'직원 없음'} · 메일 ${o.mails}통`));b.onclick=()=>swap(o.name,b);li.append(a,b);u.append(li)}$('odlg').showModal()};
 
 /* ── 직원 뽑기 창 ── */
 const D={color:0,hair:0};
@@ -407,9 +407,9 @@ $('wform').onsubmit=v=>{v.preventDefault();const t=$('wbody').value;if(!t.trim()
   $('wok').disabled=true;post('/mail',{subject:$('wsub').value||'문의드립니다',body:t}).then(r=>{sel=r.n;$('wdlg').close();ui()}).catch(e=>{$('wmsg').textContent=e.message}).finally(()=>{$('wok').disabled=false})};
 
 /* ── 첫 출근 사진 ── */
-$('photo').onclick=()=>{const c=S.card[MAIN];if(!c)return;const p=mk(1200,860),k=p.getContext('2d'),d=new Date(S.hired*1000);k.fillStyle=INK;k.fillRect(0,0,1200,860);k.imageSmoothingEnabled=false;k.drawImage(off,0,0,W,H,24,24,1152,720);
+$('photo').onclick=()=>{const c=S.card[MAIN];if(!c)return;const p=mk(1200,860),k=p.getContext('2d'),d=(c.hired||'').slice(0,10).split('-').map(Number);k.fillStyle=INK;k.fillRect(0,0,1200,860);k.imageSmoothingEnabled=false;k.drawImage(off,0,0,W,H,24,24,1152,720);
   k.textBaseline='middle';k.font='36px Galmuri11, sans-serif';const plate=(t,cx,cy)=>{const w=k.measureText(t).width+28;k.fillStyle=INK;k.fillRect(cx-w/2,cy-28,w,56);k.fillStyle='#fff';k.fillText(t,cx-w/2+14,cy)};plate(c.name,24+SEAT[MAIN][0]/W*1152,24+(SEAT[MAIN][1]+15)/H*720);
-  k.fillStyle='#fff';k.fillText(`${c.name} · 접수 담당`,32,802);k.font='26px Galmuri11, sans-serif';k.fillStyle='#B9C6FF';const t=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}. 첫 출근 · 책임자 ${c.owner||'대표'}`;k.fillText(t,1168-k.measureText(t).width,802);
+  k.fillStyle='#fff';k.fillText(`${c.name} · 접수 담당`,32,802);k.font='26px Galmuri11, sans-serif';k.fillStyle='#B9C6FF';const t=`${d[0]}. ${d[1]}. ${d[2]}. 첫 출근 · 책임자 ${c.owner||'대표'}`;k.fillText(t,1168-k.measureText(t).width,802);
   const a=el('a');a.download=`${c.name}의 첫 출근.png`;a.href=p.toDataURL('image/png');a.click();toast(`출근 사진을 내려받았습니다: ${a.download}`)};
 
 /* ── 돌리기: 실시간이거나, 저장한 기록 다시 보기 ── */
@@ -418,15 +418,15 @@ document.querySelectorAll('#tabs a').forEach(a=>{if(a.search===`?office=${OFFICE
 let last=0;const loop=n=>{if(last)S.now+=Math.min(.1,(n-last)/1000);last=n;show();requestAnimationFrame(loop)};
 if(LIVE){
   const boot=async()=>{SET=await(await fetch('/setup?office='+OFFICE)).json();$('title').textContent=document.title=OFFICE==='mine'?'내 AI 사무실':`${SET.title} AI 사무실`;
-    const rec=await fetch('/record?office='+OFFICE),old=await rec.json();S.fast=true;old.forEach(on);for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null;S.fast=false;const all=[...S.mails.values()];sel=(all.filter(m=>m.state!=='wait').at(-1)||all[0])?.n??null;
+    const rec=await fetch('/record?office='+OFFICE),old=await rec.json();BOOT=rec.headers.get('X-Boot');S.fast=true;old.forEach(on);for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null;S.fast=false;const all=[...S.mails.values()];sel=(all.filter(m=>m.state!=='wait').at(-1)||all[0])?.n??null;
     if(!S.card[MAIN])cap(all.length?`문 앞에 메일 ${all.length}통이 와 있습니다. 읽을 직원이 없습니다.`:'아직 직원이 없는 사무실입니다.');ui();$('photo').hidden=$('clear').hidden=$('start').hidden=!S.card[MAIN];fetch('/old?office='+OFFICE).then(r=>r.json()).then(o=>{$('old').hidden=!o.length;if(o.length)$('start').hidden=false});
-    const es=new EventSource(`/events?office=${OFFICE}&since=${old.length}&boot=${rec.headers.get('X-Boot')}`);es.addEventListener('reload',()=>location.reload());es.onopen=()=>{$('live').textContent=''};es.onerror=()=>{$('live').textContent='사무실과 연결이 끊겼습니다. 다시 잇는 중입니다.'};es.onmessage=m=>{on(JSON.parse(m.data));$('photo').hidden=!S.card[MAIN];$('clear').hidden=!S.card[MAIN];if(S.card[MAIN])$('start').hidden=false};requestAnimationFrame(loop)};
+    const es=new EventSource(`/events?office=${OFFICE}&since=${old.length}&boot=${BOOT}`);es.addEventListener('reload',()=>location.reload());es.onopen=()=>{$('live').textContent=''};es.onerror=()=>{$('live').textContent='사무실과 연결이 끊겼습니다. 다시 잇는 중입니다.'};es.onmessage=m=>{on(JSON.parse(m.data));$('photo').hidden=!S.card[MAIN];$('clear').hidden=!S.card[MAIN];if(S.card[MAIN])$('start').hidden=false};requestAnimationFrame(loop)};
   boot().catch(()=>{$('live').textContent='사무실 프로그램이 꺼져 있습니다. 다시 켜 주세요.'});
   const login=async()=>{let j={state:'checking'};try{j=await(await fetch('/login')).json()}catch(e){}const old=LINK;LINK=j.state;
     $('login').hidden=!cut();$('conn').hidden=cut();$('conn').classList.toggle('ok',LINK==='ok');$('ctext').textContent=LINK==='ok'?'ChatGPT 연결됨':'ChatGPT 연결 확인 중';$('cgo').hidden=LINK!=='ok';$('lre').hidden=LINK!=='bad';$('lgo').textContent=LINK==='bad'?'계정 바꾸기':'브라우저에서 로그인';$('lgo').classList.toggle('main',LINK!=='bad');
-    $('lmsg').textContent=j.open?'열린 브라우저에서 ChatGPT에 로그인해 주세요. 창이 안 보이면 버튼을 다시 누르면 됩니다.':LINK==='bad'?'ChatGPT에 연결하지 못했습니다. 인터넷이 되는지 보고 [다시 확인]을 눌러 주세요. 유료 요금제를 쓰는 다른 계정으로 바꾸려면 [계정 바꾸기]를 누릅니다.':'직원을 뽑으려면 먼저 ChatGPT에 로그인해 주세요. 직원들이 내 ChatGPT 요금제로 일합니다.';
+    $('lmsg').textContent=j.open?'열린 브라우저에서 ChatGPT에 로그인해 주세요. 창이 안 보이면 버튼을 다시 누르면 됩니다.':LINK==='bad'?'ChatGPT에 연결하지 못했습니다. 인터넷이 되는지 보고 [다시 확인]을 눌러 주세요. 다른 계정으로 로그인했다면 [계정 바꾸기]를 누릅니다. 그래도 안 되면 새로 결제하지 말고 실습 페이지의 [도움 받기]를 봐 주세요.':'직원을 뽑으려면 먼저 ChatGPT에 로그인해 주세요. 직원들이 내 ChatGPT 요금제로 일합니다.';
     seatBtn.disabled=notyet();if(old!==LINK&&SET)ui()};
-  const sign=d=>post('/login',d).then(login).catch(oops);let sure=0;const change=()=>{if(Date.now()-sure<8000){sure=0;return sign({change:1})}sure=Date.now();toast('한 번 더 누르면 지금 계정에서 로그아웃하고 로그인 창을 엽니다. 이 컴퓨터에서 따로 쓰던 Hermes에서도 로그아웃됩니다.',8000)};
+  const sign=d=>post('/login',d).then(login).catch(oops);let sure=0;const change=()=>{if(Date.now()-sure<800)return;if(Date.now()-sure<8000){sure=0;return sign({change:1})}sure=Date.now();toast('한 번 더 누르면 지금 계정에서 로그아웃하고 로그인 창을 엽니다. 이 컴퓨터에서 따로 쓰던 Hermes에서도 로그아웃됩니다.',8000)};
   $('lgo').onclick=()=>LINK==='bad'?change():sign({});$('cgo').onclick=change;$('lre').onclick=()=>sign({check:1});
   login();setInterval(()=>{if(LINK!=='ok'||Date.now()%15000<1600)login();document.querySelectorAll('.chip[data-t0]').forEach(tick);const m=M(sel);if(m&&m.t1&&!m.full&&!said(m)&&Date.now()/1000-m.t1>12){m.full=true;ui()}},1500);
 }else{

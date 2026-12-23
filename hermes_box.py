@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -41,6 +42,9 @@ auxiliary:
 _config_version: 60
 _default_plugins_installed: [google, hermes-mobile-app-connector, qqbot, weixin]
 """
+COMMON = "사무실_공통안내.md"  # 지침서 뒤에 붙는 글
+# 직원 폴더에 넣는 것의 지문. 새 판에서 이 가운데 하나라도 바뀌면 이미 출근한 직원도 다시 앉힌다
+STAMP = hashlib.sha256(b"".join([CONFIG.encode(), *(p.read_bytes() for p in [HERE / "자료" / COMMON, *sorted((HERE / "plugin" / "office").glob("*.*"))])])).hexdigest()[:16]
 
 
 class Hermes:
@@ -100,9 +104,14 @@ class Hermes:
         dst = home / "plugins" / "office"
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(HERE / "plugin" / "office", dst, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-        (dst / "office.json").write_text(json.dumps({"root": str(office_root), "seat": seat}, ensure_ascii=False), encoding="utf-8")
-        (home / "SOUL.md").write_text(guide.strip() + "\n" + (HERE / "자료" / "사무실_공통안내.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (home / "SOUL.md").write_text(guide.strip() + "\n" + (HERE / "자료" / COMMON).read_text(encoding="utf-8"), encoding="utf-8")
         (home / "config.yaml").write_text(self.config(model, toolsets), encoding="utf-8")
+        (dst / MARK).write_text(json.dumps({"root": str(office_root), "seat": seat, "stamp": STAMP}, ensure_ascii=False), encoding="utf-8")
+
+    def seated(self, pid: str) -> bool:
+        """직원 폴더에 지금 판의 도구가 다 들어 있는가. Hermes에서 직원을 지웠거나 프로그램이 새 판이 됐으면 다시 앉혀야 한다."""
+        mark = self.profile(pid) / "plugins" / "office" / MARK
+        return mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("stamp") == STAMP
 
     def ask(self, pid: str, text: str) -> str:
         """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
@@ -140,12 +149,15 @@ class Hermes:
         return (row[0] if row else ""), said.get("summary") or said.get("reason") or ""
 
     # ── ChatGPT 연결. 로그인 정보는 읽지 않고 Hermes에게 묻는다 ──
+    def logged_in(self) -> bool:
+        return bool(self.fake) or "openai-codex: logged in" in self.run("auth", "status", "openai-codex")
+
     def connect(self, pid: str) -> None:
         """로그인돼 있는지 보고, AI에게 한마디를 시켜 이 계정으로 일할 수 있는지까지 확인한다."""
         self.link, end = "checking", time.time() + 75
         while True:
             try:
-                if not self.fake and "openai-codex: logged in" not in self.run("auth", "status", "openai-codex"):
+                if not self.logged_in():
                     self.link = "need"
                     return
                 if not self.ask(pid, "연결을 확인합니다. '네'라고만 답해 주세요."):
@@ -164,9 +176,7 @@ class Hermes:
         if change and self.is_trial:
             raise RuntimeError("강의 제작용 사무실에서는 계정을 바꾸지 않습니다.")
         if start or change:
-            if self.sign and self.sign.poll() is None:  # 창을 닫았거나 못 봤으면 처음부터 다시
-                self.sign.terminate()
-                self.sign.wait(10)
+            self.stop_login()  # 창을 닫았거나 못 봤으면 처음부터 다시
             with socket.socket() as s:  # 이 통로를 다른 프로그램이 쓰고 있으면 Hermes가 코드 방식으로 바꾸는데, 화면에는 그 코드가 보이지 않는다
                 if s.connect_ex(("127.0.0.1", 1455)) == 0:
                     raise RuntimeError("다른 프로그램이 ChatGPT 로그인을 기다리고 있습니다. 그 로그인을 마치거나 창을 닫고 다시 눌러 주세요.")
@@ -176,6 +186,11 @@ class Hermes:
             with open(self.logs / "login.log", "wb") as log:
                 self.sign = subprocess.Popen([*self.command, "auth", "add", "openai-codex", "--browser"], env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **QUIET)
         return {"state": self.link, "open": bool(self.sign and self.sign.poll() is None)}
+
+    def stop_login(self) -> None:
+        if self.sign and self.sign.poll() is None:
+            self.sign.terminate()
+            self.sign.wait(10)
 
     # ── 켜고 끄기 ──
     def gateway(self) -> None:

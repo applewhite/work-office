@@ -6,14 +6,16 @@
 
 Hermes가 켜지면 `__init__.py`의 `register()`가 `server.py`의 사무실 서버를 엽니다. 서버는 `hermes_box.py`로 Hermes 명령을 불러 직원 폴더(프로필)를 만들고 일감을 넣습니다. 직원이 쓰는 도구 두 개는 `plugin/office/`에 있고, 직원 폴더로 복사됩니다. 화면은 `web/office.html` 한 파일입니다.
 
-## 먼저 볼 기록
+## 원인을 찾는 순서
 
-| 무엇 | 어디 |
-|---|---|
-| 사무실이 열리지 않은 까닭 | 내 사용자 폴더의 `AI사무실/열지못함.log` |
-| ChatGPT 연결이 안 된 까닭 | `AI사무실/연결확인.log`, `AI사무실/login.log` |
-| Hermes의 오류 | Hermes 폴더의 `logs/errors.log`, `logs/gateway.log`. Hermes 폴더는 윈도우에서 `%LOCALAPPDATA%\hermes`, 맥에서 `~/.hermes` |
-| 직원의 오류 | Hermes 폴더의 `profiles/office-jeopsu/logs/errors.log` |
+1. 이 폴더의 프로그램 파일부터 읽습니다. `python tests/smoke.py`를 돌리면 어디서 멈추는지 볼 수 있습니다. 이 시험은 임시 폴더에서 돌고, 사용자의 메일과 메모를 쓰지 않습니다.
+2. 아래 두 기록은 바로 읽어도 됩니다. 사용자 폴더의 `AI사무실`에 있습니다.
+   - `열지못함.log`: 사무실이 열리지 않은 까닭
+   - `연결확인.log`: ChatGPT 연결이 안 된 까닭
+3. 그래도 모르면 아래 기록이 더 있습니다. 계정 이름이나 다른 대화의 글이 섞여 있을 수 있으니, 무엇을 왜 봐야 하는지 사용자에게 먼저 묻습니다. 좋다고 하면 `office`가 들어간 줄과 그 앞뒤만 봅니다.
+   - Hermes의 오류: Hermes 폴더의 `logs/errors.log`, `logs/gateway.log`. Hermes 폴더는 윈도우에서 `%LOCALAPPDATA%\hermes`, 맥에서 `~/.hermes`
+   - 직원의 오류: Hermes 폴더의 `profiles/office-jeopsu/logs/errors.log`
+   - 로그인 과정: `AI사무실/login.log`
 
 사무실 주소는 http://127.0.0.1:8942 이고, 이 번호를 다른 프로그램이 쓰면 8943~8949 가운데 빈 번호로 열립니다.
 
@@ -22,11 +24,13 @@ Hermes가 켜지면 `__init__.py`의 `register()`가 `server.py`의 사무실 �
 - 고치기 전에 원인과 바꿀 파일을 사용자에게 알리고, 좋다는 답을 받은 다음 고칩니다.
 - 고장 난 부분만 고칩니다. 잘 돌던 동작은 이상해 보여도 그대로 둡니다. 예를 들어 사무실은 처음 설치한 날에만 브라우저를 저절로 띄우고, 다음부터는 띄우지 않습니다. 일부러 그렇게 정했습니다.
 - `tests/`의 시험 파일을 바꿔서 통과시키지 않습니다. 시험이 틀렸다고 생각하면 사용자에게 먼저 말합니다.
-- `AI사무실` 폴더의 메모와 기록을 지우거나 바꾸지 않습니다.
-- 이름이 `office-`로 시작하지 않는 Hermes 직원과 사용자의 Hermes 설정은 건드리지 않습니다. `auth.json`은 열지 않습니다.
+- `AI사무실` 폴더의 메일과 메모는 열지 않고, 지우거나 바꾸지도 않습니다.
+- 직원 폴더(`profiles/…`)는 이 사무실이 만든 것만 다룹니다. 폴더 안 `office.json`의 `data`가 이 컴퓨터의 `AI사무실` 폴더면 사무실이 만든 것입니다. 이름이 `office-`로 시작해도 이 표시가 없으면 건드리지 않습니다.
+- 사용자의 Hermes 설정은 그대로 둡니다. 로그인 정보가 든 `auth.json`은 열지 않습니다.
 - 파이썬 표준 라이브러리만 씁니다. 3.11에서도 돌아야 합니다.
 - 사무실은 127.0.0.1에만 엽니다. 다른 컴퓨터에서 들어오게 열지 않습니다.
-- 접수 담당의 업무 도구는 메일 읽기와 접수 메모 쓰기 두 개뿐입니다. 인터넷, 파일, 명령 실행 도구를 더하지 않습니다.
+- 다른 웹사이트가 사무실에 몰래 요청하지 못하게 막는 부분을 빼지 않습니다. `server.py`에서 `Host`, `Origin`, `Sec-Fetch-Site`를 보는 `ours()`, `X-Office`와 `X-Boot`를 보는 `do_POST`, 거절하기 전에 본문을 다 읽는 곳, 답할 때마다 연결을 닫는 `Connection: close`가 그 부분입니다.
+- 접수 담당의 업무 도구는 메일 읽기와 접수 메모 쓰기 두 개뿐입니다. 인터넷, 파일, 명령 실행 도구를 더하지 않습니다. 쓸 수 있는 도구 이름은 `plugin/office/__init__.py`의 `PAPERS`와 `STEPS`에 적혀 있습니다.
 
 ## 윈도우에서 겪고 고친 것
 
@@ -39,10 +43,9 @@ Hermes가 켜지면 `__init__.py`의 `register()`가 `server.py`의 사무실 �
 ## 고친 뒤 확인하기
 
 ```
-python tests/smoke.py                 # Hermes와 AI 없이 10초
-python tests/real_hermes.py hermes .  # 진짜 Hermes를 새 임시 폴더에서 돌림. 답은 가짜 AI가 하므로 비용이 없음. 3분
+python tests/smoke.py
 ```
 
-두 번째 시험에서 `no dependency environment`라고 나오면 Hermes를 앱이 아니라 명령으로 설치한 컴퓨터입니다. 새 폴더에서 돌릴 수 없으니 첫 번째 시험만 합니다.
+Hermes와 AI 없이 30초쯤 걸립니다. 고친 뒤에는 이 시험만 돌리면 됩니다. `python`이 없으면 Hermes가 쓰는 파이썬으로 돌립니다. 끝나면 Hermes를 다시 켜고, 사무실이 열리는지와 메일 한 통이 접수되는지 사용자와 함께 봅니다.
 
-시험이 끝나면 Hermes를 다시 켜고, 사무실이 열리는지와 메일 한 통이 접수되는지 사용자와 함께 봅니다. `python`이 없으면 Hermes가 쓰는 파이썬으로 돌립니다.
+`tests/real_hermes.py`는 강의를 만드는 쪽이 GitHub의 빈 컴퓨터에서 돌리는 시험입니다. Hermes를 한 벌 더 갖춰 1GB 넘게 쓰므로, 사용자가 부탁할 때만 돌립니다. AI가 실행하는 명령에 제한이 걸려 있으면 직원이 뜨지 않아 실패하고, Hermes를 앱이 아니라 명령으로 설치한 컴퓨터에서는 `no dependency environment`라고 나옵니다. 둘 다 사무실의 고장이 아닙니다.

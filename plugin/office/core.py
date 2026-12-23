@@ -113,7 +113,7 @@ def set_aside(root: Path, n: int) -> None:
     """메일을 처음부터 다시 맡길 때, 지난번에 쓰다 만 메모를 옆으로 치워 둔다."""
     old = folder(root, n) / "접수메모.json"
     if old.exists():
-        patient(lambda: old.replace(old.with_name(f"지난메모_{time.strftime('%H%M%S')}.json")))
+        patient(lambda: old.replace(old.with_name(f"지난메모_{time.strftime('%Y%m%d_%H%M%S')}.json")))
 
 
 def mail_of(root: Path, job: str) -> int | None:
@@ -147,8 +147,9 @@ def make_memo(form: list, main_kind: str, kind: str, summary: str, items: dict, 
 
 
 def _text(v) -> str:
+    """AI가 비워 둔 것만 빈칸으로 본다. '없음'이나 '미정'은 고객이 한 말일 수 있어 그대로 둔다(예: 알레르기 없음)."""
     s = "" if v is None else str(v).strip()
-    return "" if s in ("-", "없음", "모름", "미정", "미기재", "빈칸", "메일에 없음", "null", "None", "0", "0개", "0도") else s
+    return "" if s in ("-", "빈칸", "빈 문자열", "메일에 없음", "(메일에 없음)", "null", "None") else s
 
 
 def memo_lines(memo: dict) -> list:

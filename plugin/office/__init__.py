@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-import re
+import time
 from pathlib import Path
 
 from . import core
@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 _now = {"mail": None}  # 일감 하나를 한 프로세스가 맡으므로, 지금 보는 메일 번호를 여기 둔다
 _did = set()  # 이 일감을 하면서 실제로 성공한 도구
 PAPERS = ("open_file", "write_memo")  # 고객 서류를 다루는 도구
+STEPS = ("kanban_show", "kanban_complete", "kanban_block", "kanban_comment", "kanban_heartbeat", "kanban_create")  # 일감을 보고 끝맺는 기본 도구. create는 _blocked가 까닭을 알려 주고 막는다
 
 
 def _me() -> tuple:
@@ -32,10 +33,21 @@ def _job() -> str:
 
 
 def _mail() -> int | None:
-    """맡은 메일 번호. 사무실이 서류철에 적어 둔 것을 쓰므로 AI가 다른 번호를 대도 바뀌지 않는다."""
+    """맡은 메일 번호. 사무실이 서류철에 적어 둔 것만 믿으므로 AI가 다른 번호를 대도 바뀌지 않는다."""
     if _now["mail"] is None and _job():
         _now["mail"] = core.mail_of(ROOT, _job())
     return _now["mail"]
+
+
+def _still_mine() -> bool:
+    """서류를 읽고 쓰기 직전에 다시 본다. 사무실을 치웠거나 메일을 새로 맡겼으면 이 일감의 서류가 아니다."""
+    for _ in range(20):  # 일감이 만들어지자마자 시작했으면 사무실이 번호를 적을 때까지 잠깐 기다린다
+        if core.mail_of(ROOT, _job()) is not None:
+            return core.mail_of(ROOT, _job()) == _mail()
+        if _now["mail"] is not None:
+            return False
+        time.sleep(0.25)
+    return False
 
 
 def _answer(fn):
@@ -78,13 +90,15 @@ def _specs(c: dict) -> list:
 
 # ── 일이 끝났는지는 기록으로 확인하기 ─────────────────────────────────────
 def _blocked(tool: str, args) -> str | None:
+    if tool in PAPERS and not _still_mine():
+        return "이 일감은 지금 사무실에서 맡긴 일이 아닙니다. 서류를 열거나 쓸 수 없습니다. kanban_block(kind는 needs_input)으로 멈춰 주세요."
     n, a = _mail(), args if isinstance(args, dict) else {}
-    if tool in PAPERS and n is None:
-        return "맡은 메일 번호를 아직 모릅니다. kanban_show로 일감을 먼저 봐 주세요."
     if n and a.get("mail_no") and int(a["mail_no"]) != n:
         return f"지금 맡은 일은 메일 {n}번입니다. 다른 메일의 서류는 열 수 없습니다."
     if tool == "kanban_create":
         return "일을 넘길 동료가 아직 없습니다. 맡은 일을 마치면 kanban_complete로 끝내 주세요."
+    if tool == "write_memo" and "open_file" not in _did:
+        return "아직 메일을 읽지 않았습니다. open_file로 메일을 먼저 읽은 다음 메모를 써 주세요."
     memo = core.read(ROOT, n, "접수메모") if n else None
     if tool == "kanban_block" and n and not memo and "memo" in (core.card(ROOT, SEAT) or {}).get("tools", []) and "먼저 메모" not in _did:
         _did.add("먼저 메모")  # 한 번만 막는다. 메모를 쓸 수 없는 까닭이 있으면 두 번째에는 그대로 대표에게 간다
@@ -99,7 +113,9 @@ def _blocked(tool: str, args) -> str | None:
 
 
 def _before(tool_name="", args=None, **_):
-    if _job():
+    if tool_name not in PAPERS + STEPS:  # 다른 도구는 처음부터 주지 않는다. Hermes가 일감 도구에 함께 넣어 주는 것(인터넷 주소에서 파일 붙이기 등)도 여기서 막는다
+        why = "이 직원이 쓰는 도구가 아닙니다. 업무 지침서에 적힌 일만 해 주세요."
+    elif _job():
         why = _blocked(tool_name, args)
     else:  # 첫인사처럼 일감 없이 말만 할 때는 서류를 열지 못한다
         why = "지금은 맡은 일감이 없습니다. 일감을 맡았을 때 쓰는 도구입니다." if tool_name in PAPERS else None
@@ -124,9 +140,6 @@ def _on_end(tool_name="", args=None, result="", duration_ms=0, error_type="", **
     except ValueError:
         res = {"text": str(result)[:400]}
     ok = not (isinstance(res, dict) and (res.get("error") or res.get("ok") is False))
-    if tool_name == "kanban_show" and _mail() is None:  # 서류철에 일감 번호가 없으면 일감 제목에서 찾는다
-        found = re.search(r"메일\s*(\d+)", json.dumps(res, ensure_ascii=False))
-        _now["mail"] = int(found[1]) if found else None
     if ok:
         _did.add(tool_name)
     keep = {k: args.get(k) for k in ("summary", "reason", "kind", "for_boss", "items") if isinstance(args, dict) and args.get(k)}

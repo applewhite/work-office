@@ -51,6 +51,7 @@ MODELS = [{"id": "gpt-6-luna", "name": "GPT-6 Luna", "why": "빠르고, Astra보
 # 메일 한 통의 지금 상태는 마지막 소식이 정한다
 STATE = {"mail": "wait", "assign": "sent", "start": "busy", "retry": "busy", "limit": "busy", "done": "done", "hold": "hold", "boss": "closed", "trouble": "wait", "stopped": "wait"}
 WORKING = ("sent", "busy")
+BIG = 200_000  # 화면이 한 번에 보낼 수 있는 가장 긴 글(바이트)
 RETRY = ("timed_out", "crashed", "protocol_violation", "spawn_failed", "stale", "reclaimed")  # Hermes가 스스로 한 번 더 시키는 경우
 
 
@@ -79,7 +80,7 @@ class Office:
 
     def __init__(self, key: str, title: str, root: Path, hermes, prefix: str, data: Path):
         self.key, self.title, self.root, self.h, self.prefix, self.data = key, title, root, hermes, prefix, data
-        self.cv, self.lock = threading.Condition(), threading.Lock()
+        self.cv, self.lock = threading.Condition(), threading.RLock()
         self.record, self.tools = root / "기록" / "화면기록.jsonl", root / "기록" / "도구기록.jsonl"
         self.load()
 
@@ -87,18 +88,23 @@ class Office:
         """사무실 폴더를 읽어 화면 기록과 줄을 새로 만든다. 켤 때, 비울 때, 되돌릴 때 쓴다."""
         for d in ("직원", "서류철", "기록"):
             (self.root / d).mkdir(parents=True, exist_ok=True)
+        self.boot = str(time.time())
         self.events = []
         self.line = defaultdict(deque)  # 자리마다 맡은 순서대로 기다리는 메일
         self.now, self.asked = {}, {}  # 자리마다 지금 맡은 메일과 일을 시작하라고 알린 때
         self.halted = set()  # [멈추기]로 거둔 일감
         self.settling = set()  # 지금 자리에 앉히는 중인 자리
-        self.boot = str(time.time())
         self.read_to = self.tools.stat().st_size if self.tools.exists() else 0  # 도구 기록을 어디까지 읽었는지
         if self.record.exists():
-            for x in self.record.read_text(encoding="utf-8").splitlines():
-                with contextlib.suppress(ValueError):  # 컴퓨터가 꺼지면서 쓰다 만 줄은 버린다
-                    self.events.append(json.loads(x))
-            self.record.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in self.events), encoding="utf-8")
+            text, broken = self.record.read_text(encoding="utf-8", errors="replace"), 0
+            for x in text.split("\n"):  # splitlines는 메일 속 특수한 줄바꿈 글자(U+2028)에서도 줄을 끊는다
+                try:
+                    self.events.append(json.loads(x) | {"id": len(self.events) + 1})
+                except ValueError:
+                    broken += bool(x.strip())
+            if broken or not text.endswith("\n"):  # 컴퓨터가 꺼지면서 쓰다 만 줄이 있으면, 원래 파일을 옆에 남기고 읽은 것만 새로 적는다
+                core.patient(lambda: self.record.replace(self.record.with_name(f"화면기록_고치기전_{time.strftime('%Y%m%d_%H%M%S')}.jsonl")))
+                self.record.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in self.events), encoding="utf-8")
         if self.key == "work" and not any((self.root / "서류철").iterdir()):  # 빈 사무실 문 앞에 연습 메일을 놓아 둔다
             for m in json.loads((HERE / "자료" / "연습메일.json").read_text(encoding="utf-8")):
                 self.new_mail(m["제목"], m["본문"])
@@ -153,9 +159,11 @@ class Office:
                 raise ValueError("지금 메일을 읽고 있습니다. 끝난 다음에 저장해 주세요.")
             if seat in self.settling:
                 raise ValueError("직원이 준비하고 있습니다. 끝난 다음에 저장해 주세요.")
-            guide = str(a.get("guide") or "").strip()[:6000]
+            guide = str(a.get("guide") or "").strip()
             if len(guide) < 20:
                 raise ValueError("업무 지침서가 비어 있습니다. 맡길 일을 적어 주세요.")
+            if len(guide) > 6000:
+                raise ValueError(f"업무 지침서가 {len(guide):,}자입니다. 6,000자 안쪽으로 줄여 주세요.")
             c = clean_card(a, before)
             core.save_json(self.root / "직원" / seat / "직원카드.json", c)
             (self.root / "직원" / seat / "업무지침서.md").write_text(guide + "\n", encoding="utf-8")
@@ -165,11 +173,14 @@ class Office:
 
     def settle(self, seat: str) -> None:
         """직원카드대로 자리에 앉힌다. 처음이면 인사를 시킨다. 실패했을 때 [다시 앉히기]도 이것을 쓴다."""
-        if seat in self.settling:
-            raise ValueError("직원이 준비하고 있습니다. 잠시 기다려 주세요.")
-        c = core.card(self.root, seat)
+        with self.lock:  # 버튼을 두 번 눌러도 한 번만 앉힌다
+            c = core.card(self.root, seat)
+            if not c:
+                raise ValueError("이 자리에는 아직 직원이 없습니다.")
+            if seat in self.settling:
+                raise ValueError("직원이 준비하고 있습니다. 잠시 기다려 주세요.")
+            self.settling.add(seat)
         guide = (self.root / "직원" / seat / "업무지침서.md").read_text(encoding="utf-8")
-        self.settling.add(seat)
         first = not any(e["type"] == "hello" and e.get("seat") == seat for e in self.events)
 
         def run():
@@ -183,6 +194,7 @@ class Office:
                     self.emit("hello", seat=seat, text=hello[:120])
                 self.settling.discard(seat)
                 self.emit("ready", seat=seat)
+                self._send(seat)  # 켜자마자 다시 앉힌 경우에는 기다리는 메일이 있을 수 있다
             except Exception as exc:
                 print("자리에 앉히지 못함:", exc, file=sys.stderr)
                 self.settling.discard(seat)
@@ -211,11 +223,12 @@ class Office:
             if not self.seat_ready(seat):
                 raise ValueError("직원이 아직 준비하고 있습니다. 잠시 뒤에 다시 눌러 주세요.")
             old = self.job(n)
+            self.halted.add(old)
             core.set_aside(self.root, n)
+            core.write(self.root, n, "일감", {})  # 새 일감을 받기 전에 [멈추기]를 누르면 지난 일감을 거두는 일이 없게
             self.emit("assign", n=n, seat=seat)
             self.line[seat].append(n)
         if state == "hold":  # 메모 없이 대표에게 온 일감은 거두고 새로 시킨다
-            self.halted.add(old)
             self.h.stop(old)
         self._send(seat)
 
@@ -261,7 +274,13 @@ class Office:
             if not job:
                 raise ValueError("막 맡긴 메일입니다. 3초 뒤에 다시 눌러 주세요.")
             self.halted.add(job)
-        self.h.stop(job)
+        try:
+            self.h.stop(job)
+        except Exception as exc:
+            if self.h.look(job)[0] != "archived":  # 거두지 못했으면 직원은 계속 일한다. 화면도 그대로 둔다
+                print("일감을 거두지 못함:", exc, file=sys.stderr)
+                self.halted.discard(job)
+                raise ValueError("멈추지 못했습니다. 잠시 뒤에 다시 눌러 주세요.") from None
         if self.state(n) in WORKING:
             self.emit("stopped", seat=seat, n=n)
         self.free(seat, n)
@@ -285,11 +304,14 @@ class Office:
                 raise ValueError("접수 메모가 없는 메일입니다. [다시 맡기기]를 눌러 주세요.")
             core.write(self.root, n, "대표답변", core.read(self.root, n, "대표답변", []) + [text])
             self.emit("boss", n=n, text=text)
-        self.h.finish(job, "대표가 정함")
+        try:
+            self.h.finish(job, "대표가 정함")
+        except Exception as exc:  # 답은 이미 저장했다. Hermes의 일감 게시판에 열린 채로 남을 뿐이다
+            print("일감을 닫지 못함:", exc, file=sys.stderr)
 
     def resume(self) -> None:
         """껐다 켠 사이에 끝났거나 멈춘 일을 화면 기록에 맞추고, 남은 일을 이어서 시킨다."""
-        for n in self.working():
+        for n in sorted(self.working(), key=lambda n: self.last(n, "assign")["id"]):  # 맡긴 순서대로
             seat, job = self.last(n, "assign")["seat"], self.job(n)
             status, said = self.h.look(job)
             memo = core.read(self.root, n, "접수메모")
@@ -303,20 +325,22 @@ class Office:
                 self.now[seat], self.asked[seat] = n, time.time()
             else:
                 self.line[seat].append(n)
-        for seat in list(self.line):
-            self._send(seat)
-        for seat in SEATS:  # 뽑거나 저장하다가 꺼졌으면 저장해 둔 대로 다시 앉힌다
-            if self.seat_last(seat) in ("hire", "edit"):
+        for seat in SEATS:  # 뽑거나 저장하다가 꺼졌거나, 직원 폴더가 지워졌거나, 프로그램이 새 버전이면 저장해 둔 대로 다시 앉힌다
+            if self.seat_last(seat) in ("hire", "edit") or core.card(self.root, seat) and not self.h.seated(self.pid(seat)):
                 self.settle(seat)
+            else:
+                self._send(seat)
 
     # ── 처음부터 다시, 지난 사무실 되돌리기 ──
     def olds(self) -> list:
-        """치워 둔 사무실. 직원이 있던 것만, 가까운 것부터 보여 준다."""
-        out = []
-        for p in (self.data / OLD).glob(f"{self.title} *"):
-            c = core.card(p, "접수")
-            if c:
-                out.append({"name": p.name, "when": p.name[len(self.title) + 1:], "who": c["name"], "mails": sum(1 for _ in (p / "서류철").iterdir())})
+        """치워 둔 사무실. 직원이 있거나 직접 쓴 문의가 있는 것만, 가까운 것부터 보여 준다."""
+        out, home = [], (self.data / OLD).resolve()
+        for p in home.glob(f"{self.title} *"):
+            if p.resolve().parent != home:  # 다른 폴더로 이어지는 바로 가기는 열지 않는다
+                continue
+            c, mails = core.card(p, "접수"), sum(1 for _ in p.glob("서류철/*/메일.json"))
+            if c or mails > (4 if self.key == "work" else 0):  # 워크컴퍼니의 네 통은 처음부터 있던 연습 메일
+                out.append({"name": p.name, "when": p.name[len(self.title) + 1:], "who": c["name"] if c else "", "mails": mails})
         return sorted(out, key=lambda x: x["when"], reverse=True)
 
     def swap(self, name: str = "") -> None:
@@ -338,8 +362,8 @@ class Office:
                     except OSError:  # 되돌리지 못하면 쓰던 사무실을 제자리에 놓는다
                         away.rename(self.root)
                         raise
-        self.load()
-        if name:
+            self.load()
+        if name and core.card(self.root, "접수"):
             self.settle("접수")  # 직원 폴더의 지침서와 도구도 그때 것으로 돌려놓는다
         with self.cv:
             self.cv.notify_all()
@@ -358,9 +382,9 @@ class Office:
         while not stop.wait(0.15):
             boot, lines = self.boot, []
             try:
-                with open(self.tools, encoding="utf-8") as f:
+                with open(self.tools, "rb") as f:  # 직원이 쓰는 도중에 읽으면 한글 한 글자가 잘려 있을 수 있어, 줄이 끝난 것만 글자로 바꾼다
                     f.seek(self.read_to)
-                    while (line := f.readline()).endswith("\n"):
+                    while (line := f.readline()).endswith(b"\n"):
                         lines.append((f.tell(), line))
             except OSError:  # 아직 없거나, 윈도우에서 다른 프로그램이 잠깐 열어 둔 경우. 다음에 다시 읽는다
                 continue
@@ -375,7 +399,7 @@ class Office:
 
     def _on_tool(self, e):
         seat, n, tool, a = e.get("seat"), e.get("mail"), e.get("tool"), e.get("args") or {}
-        if e.get("card") in self.halted:
+        if e.get("card") in self.halted or n and e.get("card") != self.job(n):  # 멈춘 일감과 지난 사무실의 일감은 보지 않는다
             return None
         if e["kind"] == "api":
             u = e.get("usage") or {}
@@ -394,42 +418,64 @@ class Office:
 
     # ── Hermes 일감 게시판의 소식을 화면 소식으로 바꾸기 ──
     def on_board(self, kind: str, data: dict, job: str, seat: str, n: int) -> None:
+        if job in self.halted:
+            return
         if not self.job(n) and self.now.get(seat) == n:  # 일감 번호를 받아 적기 전에 벌써 시작한 경우
             core.write(self.root, n, "일감", {"일감": job})
-        if job in self.halted or job != self.job(n):
+        if job != self.job(n):
             return
-        if kind == "claimed":
+        if self.state(n) not in WORKING:  # 이미 화면에 맞춰 둔 소식
+            pass
+        elif kind == "claimed":
             self.emit("start", seat=seat, n=n, card=job)
-        elif kind == "completed" and self.state(n) in WORKING:
+        elif kind == "completed":
             self.emit("done", seat=seat, n=n, text=data.get("summary"))
+        elif kind == "blocked":  # 물은 말은 직원의 도구 기록에서 온다. 3초가 지나도 오지 않았을 때만 여기서 맞춘다
+            late = threading.Timer(3, self._late_hold, (seat, n, job, data.get("reason")))
+            late.daemon = True
+            late.start()
         elif kind == "rate_limited":
             self.emit("limit", seat=seat, n=n, text="ChatGPT 사용 한도에 도달했습니다. 한도가 풀리면 이어서 읽습니다.")
         elif kind == "gave_up":
             if data.get("terminal_provider"):
                 self.h.link = "bad"
             self.emit("trouble", seat=seat, n=n, text="이 ChatGPT 계정으로는 일할 수 없습니다." if data.get("terminal_provider") else "여러 번 멈춰서 그만뒀습니다. 다시 맡겨 주세요.")
-        elif kind in RETRY and self.state(n) in WORKING:
+        elif kind in RETRY:
             self.emit("retry", seat=seat, n=n, text="일하다가 멈춰서 처음부터 다시 읽습니다.")
             self.h.next()
         if kind in ("completed", "blocked", "gave_up"):
             self.free(seat, n)
 
+    def _late_hold(self, seat: str, n: int, job: str, text: str) -> None:
+        if self.job(n) == job and self.state(n) in WORKING:
+            self.emit("hold", seat=seat, n=n, text=text, card=job)
 
-def follow_board(offices: dict, h, stop):
-    """Hermes의 일감 게시판을 읽기만 한다. 누가 일을 시작하고 끝냈는지 화면에 알린다."""
-    last, who = None if h.db.exists() else 0, {o.pid(s): (o, s) for o in offices.values() for s in SEATS}
+
+def read_board(h, sql: str, *args) -> list:
+    """Hermes의 일감 게시판을 읽기만 한다."""
+    if not h.db.exists():
+        return []
+    con = sqlite3.connect(h.db, timeout=2)
+    try:
+        con.execute("PRAGMA query_only=1")
+        return con.execute(sql, args).fetchall()
+    finally:
+        con.close()
+
+
+def newest(h) -> int:
+    """게시판의 마지막 소식 번호. 게시판이 아직 비어 있으면 0이다."""
+    with contextlib.suppress(sqlite3.Error, IndexError):
+        return read_board(h, "SELECT COALESCE(MAX(id),0) FROM task_events")[0][0]
+    return 0
+
+
+def follow_board(offices: dict, h, stop, last: int):
+    """누가 일을 시작하고 끝냈는지 화면에 알린다. last 다음 소식부터 본다."""
+    who = {o.pid(s): (o, s) for o in offices.values() for s in SEATS}
     while not stop.wait(0.3):
-        if not h.db.exists():
-            continue
         try:
-            con = sqlite3.connect(h.db, timeout=2)
-            try:
-                con.execute("PRAGMA query_only=1")
-                if last is None:
-                    last = con.execute("SELECT COALESCE(MAX(id),0) FROM task_events").fetchone()[0]
-                rows = con.execute("SELECT e.id,e.kind,e.payload,e.task_id,t.title,t.assignee FROM task_events e JOIN tasks t ON t.id=e.task_id WHERE e.id>? ORDER BY e.id", (last,)).fetchall()
-            finally:
-                con.close()
+            rows = read_board(h, "SELECT e.id,e.kind,e.payload,e.task_id,t.title,t.assignee FROM task_events e JOIN tasks t ON t.id=e.task_id WHERE e.id>? ORDER BY e.id", last)
         except sqlite3.Error as exc:
             print("일감 게시판을 읽지 못함:", exc, file=sys.stderr)
             continue
@@ -456,6 +502,10 @@ def follow_login(h, pid: str, stop):
         if ended or h.link == "again" or h.link in ("need", "bad") and stamp() != seen:
             h.sign, seen = None if ended else h.sign, stamp()
             h.connect(pid)
+        elif h.link == "ok" and stamp() != seen:  # 다른 Hermes 화면에서 로그아웃했을 수 있다. AI는 부르지 않고 로그인만 본다
+            seen = stamp()
+            with contextlib.suppress(Exception):
+                h.link = "ok" if h.logged_in() else "need"
 
 
 def start_fresh(keep: Path, h, offices: list) -> None:
@@ -469,6 +519,9 @@ def start_fresh(keep: Path, h, offices: list) -> None:
 
 def handler(offices: dict, h, port: int, stop):
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    guard = {"Cache-Control": "no-store", "Connection": "close",  # 연결을 이어 쓰면 거절한 요청의 본문을 다음 요청으로 읽을 수 있다
+             "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'",  # 다른 웹사이트가 사무실을 자기 화면 안에 숨겨 넣지 못하게
+             "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin"}
     text = lambda f: (HERE / "자료" / f).read_text(encoding="utf-8")
 
     class H(BaseHTTPRequestHandler):
@@ -480,15 +533,26 @@ def handler(offices: dict, h, port: int, stop):
         def out(self, code, body, kind="application/json; charset=utf-8", boot=""):
             b = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
             self.send_response(code)
-            for k, v in (("Content-Type", kind), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Boot", boot)):
+            for k, v in {"Content-Type": kind, "Content-Length": str(len(b)), "X-Boot": boot, **guard}.items():
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(b)
 
+        def ours(self) -> bool:
+            """이 사무실 화면이 보낸 요청인가. 다른 웹사이트가 시킨 요청에는 브라우저가 Origin이나 Sec-Fetch-Site를 붙인다."""
+            host = self.headers.get("Host")
+            return host in hosts and self.headers.get("Origin") in (None, f"http://{host}") and self.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")
+
+        def seat(self, given) -> str:
+            """자리 이름은 폴더 이름이 된다. 정해 둔 이름만 받는다."""
+            if SEAT_OPENS.get(given, 99) > LECTURE:
+                raise ValueError("이 자리는 다음 강의에서 채웁니다.")
+            return given
+
         def do_GET(self):
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
-            if self.headers.get("Host") not in hosts:
+            if self.headers.get("Host") not in hosts or u.path != "/" and not self.ours():  # 다른 페이지의 링크로는 첫 화면만 열 수 있다
                 return self.out(403, {"error": "이 컴퓨터에서만 열 수 있습니다."})
             office = offices.get(q.get("office", "work"))
             try:
@@ -504,7 +568,7 @@ def handler(offices: dict, h, port: int, stop):
                 if u.path == "/record":
                     return self.out(200, office.events, boot=office.boot)
                 if u.path == "/files":
-                    return self.out(200, office.files(q["seat"]))
+                    return self.out(200, office.files(self.seat(q["seat"])))
                 if u.path == "/login":
                     return self.out(200, h.login())
                 if u.path == "/events":
@@ -517,9 +581,8 @@ def handler(offices: dict, h, port: int, stop):
 
         def stream(self, office, since, boot):
             self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Connection", "close")
+            for k, v in {"Content-Type": "text/event-stream; charset=utf-8", **guard}.items():
+                self.send_header(k, v)
             self.end_headers()
             boot = boot or office.boot
             while not stop.is_set():
@@ -539,11 +602,18 @@ def handler(offices: dict, h, port: int, stop):
 
         def do_POST(self):
             # 다른 웹사이트가 이 주소로 몰래 요청하지 못하게, 화면이 붙이는 머리글을 확인한다
-            if self.headers.get("Host") not in hosts or self.headers.get("X-Office") != "1":
+            size = self.headers.get("Content-Length") or "0"
+            size = int(size) if size.isdigit() else 0
+            body = self.rfile.read(min(size, BIG))
+            if not self.ours() or self.headers.get("X-Office") != "1":
                 return self.out(403, {"error": "사무실 화면에서만 보낼 수 있습니다."})
+            if size > BIG:
+                return self.out(413, {"error": "글이 너무 깁니다. 줄여서 다시 보내 주세요."})
             try:
-                a = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 200_000)) or b"{}")
-                office, seat = offices[a.get("office", "work")], a.get("seat", "접수")
+                a = json.loads(body or b"{}")
+                office, seat = offices[a.get("office", "work")], self.seat(a.get("seat", "접수"))
+                if self.path != "/login" and self.headers.get("X-Boot") not in (None, office.boot):
+                    return self.out(409, {"error": "다른 창에서 사무실을 바꿨거나 프로그램을 다시 켰습니다. 이 화면을 새로 고침해 주세요."})
                 if self.path == "/hire":
                     return self.out(200, office.hire(a))
                 if self.path == "/settle":
@@ -612,10 +682,11 @@ def open_house(h, data: Path, port: int = 8942, prefix: str = "office-", tests: 
                 print("직원 폴더를 만들지 못함:", exc, file=sys.stderr)
             if i == 0:
                 threading.Thread(target=follow_login, args=(h, o.pid("접수"), stop), daemon=True).start()
+    last = newest(h)  # 남은 일을 살피는 사이에 끝난 일도 놓치지 않게, 먼저 적어 둔다
     for o in offices.values():
         threading.Thread(target=o.follow_tools, args=(stop,), daemon=True).start()
         o.resume()
-    threading.Thread(target=follow_board, args=(offices, h, stop), daemon=True).start()
+    threading.Thread(target=follow_board, args=(offices, h, stop, last), daemon=True).start()
     threading.Thread(target=prepare, daemon=True).start()
     return httpd, stop
 
