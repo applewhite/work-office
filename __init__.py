@@ -5,6 +5,7 @@ import os
 import sys
 import threading
 import traceback
+import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,10 +27,13 @@ def register(ctx):
             house["key"] = server.core.only_one(data / ".열림", leave)  # 게이트웨이를 다시 켤 때는 앞의 것이 닫히기를 기다린다
             if not house["key"]:
                 return
+            first = not (data / "워크컴퍼니").exists()
             h = server.Hermes.inside(HERE.parents[1], hermes_command(), data)
             httpd, house["stop"] = server.open_house(h, data, int(os.environ.get("WORK_OFFICE_PORT") or 8942), "office-", spare=7)
-            house["httpd"] = httpd
-            print(f"AI 사무실: http://127.0.0.1:{httpd.server_port}", flush=True)
+            house["httpd"], url = httpd, f"http://127.0.0.1:{httpd.server_port}"
+            print("AI 사무실:", url, flush=True)
+            if first and not os.environ.get("WORK_OFFICE_QUIET"):  # 처음 깐 날 한 번만 브라우저에 띄운다
+                webbrowser.open(url)
             httpd.serve_forever()
         except Exception:
             (data / "열지못함.log").write_text(traceback.format_exc(), encoding="utf-8")

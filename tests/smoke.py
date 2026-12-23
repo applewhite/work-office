@@ -60,7 +60,38 @@ class House:
         self.p.kill(); self.p.wait(10)
 
 
+def as_plugin(root):
+    """Hermes가 플러그인을 켜고, 끄고, 다시 켜는 것처럼 부른다. 한글과 빈칸이 든 폴더에 복사해 놓고 한다."""
+    import importlib.util, shutil, types, webbrowser
+    office = HERE.parent if (HERE.parent / "server.py").exists() else HERE.parent / "office"
+    spot = root / ".hermes" / "plugins" / "work-office"
+    shutil.copytree(office, spot, ignore=shutil.ignore_patterns(".git", "__pycache__", "tests"))
+    cli, launch, opened, closers = types.ModuleType("hermes_cli"), types.ModuleType("hermes_cli.chat_launch"), [], []
+    launch.hermes_command = lambda: [sys.executable, "-c", "raise SystemExit('가짜 Hermes')"]
+    sys.modules.update({"hermes_cli": cli, "hermes_cli.chat_launch": launch}); webbrowser.open = opened.append
+    os.environ.update(WORK_OFFICE_FOLDER=str(root / "AI사무실"), WORK_OFFICE_PORT="8980"); argv, sys.argv = sys.argv, ["hermes", "gateway", "run"]
+    ctx = types.SimpleNamespace(on_unload=closers.append)
+
+    def up():
+        try: return urllib.request.urlopen("http://127.0.0.1:8980/login", timeout=2).status == 200
+        except OSError: return False
+
+    def wait(want):
+        end = time.time() + 15
+        while time.time() < end and up() != want: time.sleep(0.2)
+        return up() == want
+
+    def load(i):
+        spec = importlib.util.spec_from_file_location(f"work_office_{i}", spot / "__init__.py", submodule_search_locations=[str(spot)])
+        m = importlib.util.module_from_spec(spec); sys.modules[spec.name] = m; spec.loader.exec_module(m); m.register(ctx)
+    load(1); ok("플러그인을 켜면 사무실이 열림", wait(True)); ok("처음 깐 날 브라우저에 한 번 띄움", opened == ["http://127.0.0.1:8980"], opened)
+    closers.pop()(); ok("플러그인을 끄면 닫힘", wait(False))
+    load(2); ok("다시 켜면 같은 통로에 다시 열림", wait(True)); ok("두 번째부터는 저절로 띄우지 않음", len(opened) == 1, opened)
+    closers.pop()(); wait(False); sys.argv = argv
+
+
 def main():
+    as_plugin(Path(tempfile.mkdtemp(prefix="플러그인 시험 ")))
     home = Path(tempfile.mkdtemp(prefix="사무실 시험 "))  # 한글과 빈칸이 든 폴더
     guide = "당신은 워크컴퍼니의 접수 담당입니다. 메일을 읽고 접수 메모를 씁니다."
     hire = dict(seat="접수", name="콩이", owner="김대표", guide=guide, model="gpt-6-luna", form=["상품", "수량"], tools=["read", "memo"], main_kind="견적 문의")

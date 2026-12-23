@@ -14,7 +14,9 @@ Hermes 앱을 먼저 설치합니다. 윈도우는 [Microsoft Store](https://app
 hermes plugins install applewhite/work-office --enable
 ```
 
-Hermes가 켜져 있으면 브라우저에서 http://127.0.0.1:8942 를 엽니다. 이 주소는 내 컴퓨터에서만 열립니다.
+처음 설치하면 브라우저에 사무실이 한 번 저절로 열립니다. 다음부터는 Hermes를 켜고 http://127.0.0.1:8942 를 엽니다. 이 번호를 다른 프로그램이 쓰고 있으면 8943번부터 비어 있는 번호로 열립니다. 이 주소는 내 컴퓨터에서만 열립니다.
+
+고친 판을 받을 때는 [AI 사무실 설치]를 다시 누르고, 나온 창에서 `Force reinstall`을 켠 다음 [Install]을 누릅니다. 직원과 메모는 그대로 남습니다.
 
 ## 자료가 있는 곳
 
@@ -30,8 +32,8 @@ ChatGPT 로그인은 Hermes가 맡습니다. 이 플러그인은 로그인 정�
 
 ## 지우기
 
-1. Hermes의 Plugins 화면에서 `work-office`를 지웁니다.
-2. Profiles 화면에서 `office-`로 시작하는 직원을 지웁니다.
+1. Hermes 앱의 Hermes Market에서 [Installed]를 누르고 `work-office` 카드를 연 다음 [Uninstall]을 누릅니다.
+2. Agents 화면에서 `office-`로 시작하는 직원을 지웁니다.
 3. 메모까지 지우려면 내 사용자 폴더의 `AI사무실` 폴더를 지웁니다.
 
 ## 파일
