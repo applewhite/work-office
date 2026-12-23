@@ -1,0 +1,11 @@
+name: office
+version: 0.2.0
+description: AI 사무실. 직원이 메일을 열고 접수 메모를 쓰는 도구와, 사무실 화면에 보낼 기록
+provides_tools:
+  - open_file
+  - write_memo
+provides_hooks:
+  - pre_tool_call
+  - on_tool_start
+  - post_tool_call
+  - post_api_request

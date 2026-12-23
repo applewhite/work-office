@@ -1,0 +1,188 @@
+"""사무실이 쓰는 Hermes를 다룬다: 직원 자리(프로필) 만들기, 일감 넣고 거두기, 로그인, 켜고 끄기.
+
+화면이나 웹 서버는 모른다. 나중에 Hermes 앱의 플러그인으로 옮겨도 이 파일은 그대로 쓴다.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import signal
+import socket
+import sqlite3
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}  # 윈도우에서 검은 명령 창이 뜨지 않게
+MARK = "office.json"  # 이 사무실이 만든 직원 폴더라는 표시
+CONFIG = """# 사무실이 만든 파일입니다. 직원을 다시 뽑거나 고치면 새로 씁니다.
+model:
+  provider: openai-codex
+  default: {model}
+agent:
+  reasoning_effort: low
+platform_toolsets:
+  cli: [{toolsets}]
+plugins:
+  enabled: [office]
+  disabled: [google, hermes-mobile-app-connector, qqbot, weixin]
+tools:
+  tool_search:
+    enabled: "off"
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+auxiliary:
+  title_generation:
+    enabled: false
+_config_version: 60
+_default_plugins_installed: [google, hermes-mobile-app-connector, qqbot, weixin]
+"""
+
+
+class Hermes:
+    def __init__(self, home: Path, command: list, env: dict, logs: Path, trial=False):
+        self.home, self.db, self.command, self.env, self.logs, self.is_trial = home, home / "kanban.db", command, env, logs, trial
+        self.making, self.sign = threading.Lock(), None
+        self.link = "checking"  # ChatGPT 연결: checking 확인 중, need 로그인 필요, ok 연결됨, bad 이 계정으로는 안 됨
+
+    @classmethod
+    def trial(cls, root: Path):
+        """강의 제작용 시험판. 원래 쓰는 Hermes와 섞이지 않게 홈 폴더부터 따로 쓴다."""
+        t = root.expanduser().resolve()
+        env = {"HOME": str(t / "home"), "HERMES_HOME": str(t / "hermes"), "PATH": f"{t}/home/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+               "SHELL": "/bin/zsh", "LANG": "en_US.UTF-8", "TERM": "dumb", "NO_COLOR": "1", "PYTHONUNBUFFERED": "1",
+               "USER": os.environ.get("USER", ""), "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
+        return cls(t / "hermes", [str(t / "home/.local/bin/hermes")], env, t / "logs", trial=True)
+
+    @classmethod
+    def inside(cls, home: Path, command: list, logs: Path):
+        """Hermes가 플러그인으로 이 사무실을 켰을 때. 그 Hermes의 폴더와 실행 명령을 그대로 쓴다."""
+        drop = ("HERMES_KANBAN", "HERMES_PROFILE", "HERMES_SESSION")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
+        return cls(home, command, {**env, "HERMES_HOME": str(home), "NO_COLOR": "1", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1"}, logs)
+
+    def run(self, *args, timeout=60) -> str:
+        r = subprocess.run([*self.command, *args], env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **QUIET)
+        if r.returncode:
+            raise RuntimeError((r.stderr or r.stdout).strip()[-400:])
+        return r.stdout
+
+    # ── 직원 한 명 = Hermes 프로필 하나 ──
+    def profile(self, pid: str) -> Path:
+        return self.home / "profiles" / pid
+
+    def ours(self, pid: str, data: Path) -> bool:
+        """이 이름의 직원 폴더를 써도 되는가. 수강생이 원래 쓰던 Hermes 직원과 이름이 겹치면 건드리지 않는다."""
+        mark = self.profile(pid) / MARK
+        return not self.profile(pid).exists() or (mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("data") == str(data))
+
+    def ensure(self, pid: str, what: str, data: Path, model: str) -> None:
+        """빈 자리(프로필)를 만들어 둔다. 8초쯤 걸리므로 사무실을 열 때 미리 만든다."""
+        with self.making:
+            home = self.profile(pid)
+            if not (home / MARK).exists():
+                self.run("profile", "create", pid, "--no-alias", "--no-skills", "--description", what, timeout=120)
+                (home / "config.yaml").write_text(CONFIG.format(model=model, toolsets=""), encoding="utf-8")
+                (home / MARK).write_text(json.dumps({"data": str(data)}, ensure_ascii=False), encoding="utf-8")
+
+    def seat(self, pid: str, office_root: Path, seat: str, model: str, toolsets: list, guide: str) -> None:
+        """업무 지침서(SOUL.md), 모델과 도구(config.yaml), 도구 코드(plugins/office)를 직원 폴더에 넣는다."""
+        home = self.profile(pid)
+        dst = home / "plugins" / "office"
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(HERE / "plugin" / "office", dst, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+        (dst / "office.json").write_text(json.dumps({"root": str(office_root), "seat": seat}, ensure_ascii=False), encoding="utf-8")
+        (home / "SOUL.md").write_text(guide.strip() + "\n" + (HERE / "자료" / "사무실_공통안내.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (home / "config.yaml").write_text(CONFIG.format(model=model, toolsets=", ".join(toolsets)), encoding="utf-8")
+
+    def ask(self, pid: str, text: str) -> str:
+        """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
+        out = self.run("-p", pid, "chat", "-Q", "-q", text, timeout=90)
+        return " ".join(x.strip() for x in out.splitlines() if x.strip() and not x.startswith("session_id:"))
+
+    # ── 일감 ──
+    def add(self, title: str, body: str, pid: str) -> str:
+        """일감을 한 장 만들고 번호를 돌려준다."""
+        out = self.run("kanban", "create", title, "--assignee", pid, "--created-by", "사무실", "--body", body, "--max-runtime", "5m", "--json")
+        return json.loads(out[out.index("{"):])["id"]
+
+    def next(self) -> None:
+        """기다리는 일감을 지금 찾게 한다. Hermes는 기본 설정에서 1분마다 한 번만 찾는다."""
+        subprocess.Popen([*self.command, "kanban", "dispatch"], env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **QUIET)
+
+    def finish(self, job: str, why: str) -> None:
+        self.run("kanban", "complete", job, "--result", why)
+
+    def stop(self, job: str) -> None:
+        """일감을 거둔다. 그 일을 하던 직원이 있으면 Hermes가 멈춘다."""
+        self.run("kanban", "archive", job)
+
+    def look(self, job: str) -> tuple:
+        """일감이 지금 어떤 상태인지와 마지막으로 남긴 말. 껐다 켠 뒤 화면을 맞출 때 쓴다."""
+        if not job or not self.db.exists():
+            return "", ""
+        con = sqlite3.connect(self.db, timeout=2)
+        try:
+            row = con.execute("SELECT status FROM tasks WHERE id=?", (job,)).fetchone()
+            last = con.execute("SELECT payload FROM task_events WHERE task_id=? AND kind IN ('completed','blocked') ORDER BY id DESC LIMIT 1", (job,)).fetchone()
+        finally:
+            con.close()
+        said = json.loads(last[0] or "{}") if last else {}
+        return (row[0] if row else ""), said.get("summary") or said.get("reason") or ""
+
+    # ── ChatGPT 연결. 로그인 정보는 읽지 않고 Hermes에게 묻는다 ──
+    def connect(self, pid: str) -> None:
+        """로그인돼 있는지 보고, AI에게 한마디를 시켜 이 계정으로 일할 수 있는지까지 확인한다."""
+        self.link = "checking"
+        try:
+            if "openai-codex: logged in" not in self.run("auth", "status", "openai-codex"):
+                self.link = "need"
+                return
+            if not self.ask(pid, "연결을 확인합니다. '네'라고만 답해 주세요."):
+                raise RuntimeError("AI의 답이 비어 있음")
+            self.link = "ok"
+        except Exception as exc:
+            self.link = "bad"
+            (self.logs / "연결확인.log").write_text(f"{exc}", encoding="utf-8")
+
+    def login(self, start=False, change=False) -> dict:
+        if change and self.is_trial:
+            raise RuntimeError("강의 제작용 사무실에서는 계정을 바꾸지 않습니다.")
+        if start or change:
+            if self.sign and self.sign.poll() is None:  # 창을 닫았거나 못 봤으면 처음부터 다시
+                self.sign.terminate()
+                self.sign.wait(10)
+            with socket.socket() as s:  # 이 통로를 다른 프로그램이 쓰고 있으면 Hermes가 코드 방식으로 바꾸는데, 화면에는 그 코드가 보이지 않는다
+                if s.connect_ex(("127.0.0.1", 1455)) == 0:
+                    raise RuntimeError("다른 프로그램이 ChatGPT 로그인을 기다리고 있습니다. 그 로그인을 마치거나 창을 닫고 다시 눌러 주세요.")
+            if change:
+                self.run("auth", "logout", "openai-codex")
+            self.link = "need"
+            with open(self.logs / "login.log", "wb") as log:
+                self.sign = subprocess.Popen([*self.command, "auth", "add", "openai-codex", "--browser"], env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **QUIET)
+        return {"state": self.link, "open": bool(self.sign and self.sign.poll() is None)}
+
+    # ── 켜고 끄기 ──
+    def gateway(self) -> None:
+        log = open(self.logs / "gateway.log", "ab")
+        subprocess.Popen([*self.command, "gateway", "run"], env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+
+    def close(self) -> int:
+        """이 사무실이 띄운 게이트웨이와 일꾼만 끈다. 이름이 비슷한 다른 Hermes를 건드리지 않게 폴더 경로로 고른다."""
+        mine, jobs = f"{self.home}/tools/", ("kanban_worker_client", "agent.managed_worker", "gateway run")
+        for n in range(40):
+            ps = subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout
+            pids = [int(x.split(None, 1)[0]) for x in ps.splitlines() if mine in x and any(j in x for j in jobs)]
+            if not pids:
+                return n
+            for pid in pids:
+                try:
+                    os.kill(pid, signal.SIGKILL if n > 24 else signal.SIGTERM)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            time.sleep(0.5)
+        return -1
