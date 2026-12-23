@@ -1,7 +1,7 @@
 """AI를 부르지 않고 사무실 화면을 시험한다. 가짜 직원이 정해진 대로 일하거나 실패한다.
 
 python3 -I fake_office.py <빈 폴더> [포트] [처음 연결 상태 need|bad|ok]
-이미 쓰던 폴더를 주면 껐다 켠 것과 같다. 지침서에 [준비느림]이 있으면 자리에 앉는 데 3초가 걸린다.
+이미 쓰던 폴더를 주면 껐다 켠 것과 같다. 지침서에 [준비느림]이 있거나 hermes 폴더에 준비느림 파일이 있으면 자리에 앉는 데 3초가 걸린다.
 메일 글에 [느림] [멈춤] [포기] [한도] [메모없음] [늦게시작] [계정] [느린일감] [안멈춤] [기록빠짐]이 들어 있으면 그 상황을 만든다.
 """
 import importlib.util, json, re, sqlite3, sys, threading, time
@@ -38,7 +38,7 @@ class Fake:
     def ensure(self, pid, what, data, model): self.profile(pid).mkdir(parents=True, exist_ok=True)
 
     def seat(self, pid, root, seat, model, toolsets, guide):
-        if "[준비느림]" in guide: time.sleep(3)
+        if "[준비느림]" in guide or (self.home / "준비느림").exists(): time.sleep(3)
         (self.profile(pid) / "자리.json").write_text(json.dumps([str(root), seat]), encoding="utf-8")
         (self.profile(pid) / "SOUL.md").write_text(guide.strip() + "\n" + (OFFICE / "자료/사무실_공통안내.md").read_text(encoding="utf-8"), encoding="utf-8")
         (self.profile(pid) / "config.yaml").write_text("model:\n  default: " + model + "\n", encoding="utf-8")
@@ -55,7 +55,7 @@ class Fake:
     def text(self, title, pid): root, _ = self.where(pid); return core.read(root, int(re.search(r"\d+", title)[0]), "메일")["본문"]
 
     def add(self, title, body, pid):
-        if "[느린일감]" in self.text(title, pid): time.sleep(1)
+        if "[느린일감]" in self.text(title, pid): time.sleep(2)
         job = f"t_{int(time.time() * 1000) % 10 ** 9}"
         self.q("INSERT INTO tasks VALUES(?,?,?,'ready')", job, title, pid); self.event(job, "created"); return job
 

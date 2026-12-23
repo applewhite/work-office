@@ -152,7 +152,7 @@ def main():
         n = a.post("/mail", subject="느린 메일", body="[느림] 천천히 읽는 메일")["n"]; a.post("/assign", n=n, seat="접수"); a.until(lambda: a.last(n, "open"))
         ok("읽는 중에 멈춤", "error" not in a.post("/stop", n=n) and a.last(n, "stopped"))
         a.post("/assign", n=n, seat="접수"); a.until(lambda: a.last(n, "open")); a.post("/stop", n=n)
-        s = a.post("/mail", subject="늦게 만들어지는 일감", body="[느림] [느린일감]")["n"]; a.post("/assign", n=s, seat="접수"); a.until(lambda: a.last(s, "open")); a.post("/stop", n=s); t = threading.Thread(target=lambda: a.post("/assign", n=s, seat="접수")); t.start(); time.sleep(0.4); r = a.post("/stop", n=s); t.join()
+        s = a.post("/mail", subject="늦게 만들어지는 일감", body="[느림] [느린일감]")["n"]; a.post("/assign", n=s, seat="접수"); a.until(lambda: a.last(s, "open")); a.post("/stop", n=s); t = threading.Thread(target=lambda: a.post("/assign", n=s, seat="접수")); t.start(); a.until(lambda: a.last(s, "assign", "stopped").get("type") == "assign"); r = a.post("/stop", n=s); t.join()
         ok("다시 맡긴 직후에 멈추면 지난 일감을 거두지 않음", "막 맡긴" in r.get("error", "") and a.until(lambda: a.last(s, "open", "stopped").get("type") == "open"), r); a.post("/stop", n=s)
         s = a.post("/mail", subject="멈추지 못하는 일감", body="[느림] [안멈춤]")["n"]; a.post("/assign", n=s, seat="접수"); a.until(lambda: a.last(s, "open")); r = a.post("/stop", n=s)
         ok("멈추지 못했으면 멈췄다고 하지 않음", "멈추지 못했습니다" in r.get("error", "") and not a.last(s, "stopped") and "error" not in a.post("/stop", n=s) and a.last(s, "stopped"), r)
@@ -173,7 +173,7 @@ def main():
         r = a.post("/swap", name=old[0]["name"]); ok("되돌리면 직원과 메모가 돌아옴", r.get("ok") is True and a.until(lambda: a.last(5, "done") and a.get("/record")[-1]["type"] == "ready") and a.get("/files?seat=접수")["soul"].startswith(guide), r)
         ok("되돌린 뒤에도 일함", a.post("/again", n=2, seat="접수").get("n") == 13 and a.ends(13, "done"))
         a.post("/swap"); a.post("/mail", subject="직원을 뽑기 전에 쓴 문의", body="글"); a.post("/swap", name=a.get("/old")[0]["name"]); old = a.get("/old"); ok("직원 없이 문의만 있던 사무실도 목록에 남음", [(o["who"], o["mails"]) for o in old] == [("", 5)], old)
-        a.until(lambda: a.get("/record")[-1]["type"] == "ready"); two = []; go = [threading.Thread(target=lambda: two.append(a.post("/settle", seat="접수"))) for _ in range(2)]; [t.start() for t in go]; [t.join() for t in go]; ok("[다시 앉히기]를 두 번 눌러도 한 번만", sum("error" in r for r in two) == 1, two); a.until(lambda: a.get("/record")[-1]["type"] == "ready")
+        a.until(lambda: a.get("/record")[-1]["type"] == "ready"); (home / "hermes/준비느림").touch(); two = []; go = [threading.Thread(target=lambda: two.append(a.post("/settle", seat="접수"))) for _ in range(2)]; [t.start() for t in go]; [t.join() for t in go]; ok("[다시 앉히기]를 두 번 눌러도 한 번만", sum("error" in r for r in two) == 1, two); (home / "hermes/준비느림").unlink(); a.until(lambda: a.get("/record")[-1]["type"] == "ready")
         port, site = a.port, {"Origin": "https://example.com", "Sec_Fetch_Site": "cross-site"}
         ok("다른 사이트는 기록, 직원 폴더, 실시간 소식을 못 읽음", all(ask(port, u, **site)[0] == 403 for u in ("/record", "/files?seat=x", "/events", "/old", "/login", "/setup")) and ask(port, "/record", Sec_Fetch_Site="same-site")[0] == 403)
         ok("다른 페이지의 링크로 첫 화면은 열림", ask(port, "/", Sec_Fetch_Site="cross-site")[0] == 200); h = ask(port, "/")[1]; ok("다른 사이트가 화면을 숨겨 넣지 못함", h.get("X-Frame-Options") == "DENY" and "frame-ancestors 'none'" in h.get("Content-Security-Policy", ""), h)
