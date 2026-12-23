@@ -326,7 +326,8 @@ class Office:
                 raise ValueError("직원이 일하고 있습니다. 끝난 다음에 눌러 주세요.")
             if name and name not in [x["name"] for x in self.olds()]:
                 raise ValueError("그 지난 사무실을 찾지 못했습니다.")
-            now = f"{self.title} {time.strftime('%Y-%m-%d %H시 %M분 %S초')}"
+            day, h, m, sec = time.strftime("%Y-%m-%d %H %M %S").split()  # 윈도우의 파이썬 3.11은 날짜 형식에 한글을 섞으면 멈춘다
+            now = f"{self.title} {day} {h}시 {m}분 {sec}초"
             away = next(p for p in (self.data / OLD / (now + more) for more in ("", *(f" ({i})" for i in range(2, 99)))) if not p.exists())
             away.parent.mkdir(parents=True, exist_ok=True)
             with self.cv:
