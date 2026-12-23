@@ -22,4 +22,4 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$env:LOCALAPPDATA\hermes\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: 이 저장소를 수강생처럼 설치해 수업 순서대로 돌리기
-        run: python -B tests/real_hermes.py hermes ${{ github.repository }}
+        run: python -B tests/real_hermes.py hermes ${{ github.repository }} --here

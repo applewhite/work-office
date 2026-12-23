@@ -1,7 +1,8 @@
 """진짜 Hermes에 사무실을 깔고 수업 순서대로 돌려 본다. AI 대신 fake_ai.py가 답하므로 로그인과 비용이 없다.
 
-python real_hermes.py <hermes 명령> [플러그인: 주인/저장소 또는 폴더]
+python real_hermes.py <hermes 명령> [플러그인: 주인/저장소 또는 폴더] [--here]
 Hermes의 자료는 새 임시 폴더에 따로 두고, 원래 쓰던 Hermes는 건드리지 않는다.
+--here는 GitHub의 빈 컴퓨터에서만 쓴다. 수강생 컴퓨터처럼 원래 Hermes 폴더에서 돌리고, 쓰던 흔적이 있으면 시작하지 않는다.
 """
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -47,10 +48,16 @@ last = lambda n, *t: next((e for e in reversed(get("/record")) if e.get("n") == 
 
 
 def main():
-    hermes, plugin = shutil.which(sys.argv[1]) or sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "applewhite/work-office"
-    box = Path(tempfile.mkdtemp(prefix="hermes 시험 ")); home = box / ".hermes"; home.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("HERMES_")} | {
-        "HERMES_HOME": str(home), "WORK_OFFICE_TEST_AI": "http://127.0.0.1:8990/v1", "WORK_OFFICE_FOLDER": str(box / "AI사무실"), "WORK_OFFICE_PORT": str(PORT),
+    here, args = "--here" in sys.argv, [a for a in sys.argv[1:] if a != "--here"]
+    hermes, plugin = shutil.which(args[0]) or args[0], args[1] if len(args) > 1 else "applewhite/work-office"
+    box = Path(tempfile.mkdtemp(prefix="hermes 시험 ")); home = box / ".hermes"
+    if here:
+        home = Path(os.environ["LOCALAPPDATA"], "hermes") if os.name == "nt" else Path.home() / ".hermes"
+        if (home / "auth.json").exists() or any((home / "profiles").glob("*")):
+            sys.exit("쓰던 Hermes가 있는 컴퓨터입니다. --here를 빼고 다시 돌리세요.")
+    home.mkdir(exist_ok=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("HERMES_")} | ({} if here else {"HERMES_HOME": str(home)}) | {
+        "WORK_OFFICE_TEST_AI": "http://127.0.0.1:8990/v1", "WORK_OFFICE_FOLDER": str(box / "AI사무실"), "WORK_OFFICE_PORT": str(PORT),
         "WORK_OFFICE_QUIET": "1", "PYTHONUTF8": "1", "NO_COLOR": "1"}
     run = lambda *a, t=240: subprocess.run([hermes, *a], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=t)
     ai = subprocess.Popen([sys.executable, "-B", str(HERE / "fake_ai.py"), "8990"], stdout=open(box / "ai.log", "wb"), stderr=subprocess.STDOUT)
@@ -69,7 +76,9 @@ def main():
         try: return bool(get("/login"))
         except OSError: return False
     try:
-        ok("Hermes 판", True, run("--version").stdout.strip().splitlines()[0])
+        v = run("--version"); line = (v.stdout.strip().splitlines() or [""])[0]
+        if not ok("Hermes 판", v.returncode == 0 and line, line or f"종료 코드 {v.returncode}\n{(v.stdout + v.stderr)[-3000:]}"):
+            return
         if Path(plugin).exists():
             shutil.copytree(plugin, home / "plugins" / "work-office", ignore=shutil.ignore_patterns(".git", "__pycache__")); r = run("plugins", "enable", "work-office")
         else:
@@ -97,15 +106,17 @@ def main():
         close(gate); ok("Hermes를 끄면 사무실도 닫힘", not alive()); gate = start()
         ok("다시 켜도 직원과 메모가 그대로", until(alive, 90) and get("/files?seat=접수")["card"]["name"] == "콩이" and last(4, "done"))
         until(lambda: get("/login")["state"] == "ok", 120); r = post("/again", n=4, seat="접수"); ok("다시 켠 뒤에도 일함", r.get("n") and until(lambda: last(r["n"], "done"), 120), r.get("error", ""))
+    except Exception as exc:
+        ok("시험이 끝까지 돌아감", False, f"{type(exc).__name__}: {exc}")
     finally:
         if gate: close(gate)
         time.sleep(4); run("gateway", "stop", t=60)  # 막 끝난 직원이 게이트웨이를 다시 깨우는 일이 있어 한 번 더 끈다
         ai.terminate()
         for f in ("gateway.log", "ai.log"):
-            if bad: print(f"--- {f}\n" + (box / f).read_text(encoding="utf-8", errors="replace")[-3500:])
+            if bad and (box / f).exists(): print(f"--- {f}\n" + (box / f).read_text(encoding="utf-8", errors="replace")[-3500:])
         if bad:
             for f in [box / "AI사무실/열지못함.log", box / "AI사무실/연결확인.log", *home.glob("logs/errors.log"), *home.glob("profiles/*/logs/errors.log")]:
-                if f.exists(): print(f"--- {f.name} ({f.parent.parent.name})\n" + f.read_text(encoding="utf-8", errors="replace")[-1500:])
+                if f.exists(): print(f"--- {f.name} ({f.parent.parent.name})\n" + f.read_text(encoding="utf-8", errors="replace")[-3000:])
         print(f"안 된 것 {len(bad)}건: {bad}" if bad else f"모두 됨 ({time.time() - begin:.0f}초)")
 
 

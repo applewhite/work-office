@@ -20,7 +20,7 @@ hermes plugins install applewhite/work-office --enable
 
 ## 잘 안 될 때 AI에게 고쳐 달라고 하기
 
-맥과 윈도우에서 돌려 봤지만 컴퓨터마다 다르게 막힐 수 있습니다. 그럴 때는 아래 글을 내 컴퓨터의 파일을 고칠 수 있는 AI(Codex, Hermes 등)에게 붙여 넣습니다. AI가 읽을 설명은 이 폴더의 `AGENTS.md`에 있습니다.
+맥에서는 진짜 AI로, 윈도우에서는 GitHub의 빈 컴퓨터에서 가짜 AI로 수업 순서를 끝까지 돌려 봤습니다. 그래도 컴퓨터마다 다르게 막힐 수 있습니다. 그럴 때는 아래 글을 내 컴퓨터의 파일을 고칠 수 있는 AI(Codex, Hermes 등)에게 붙여 넣습니다. AI가 읽을 설명은 이 폴더의 `AGENTS.md`에 있습니다.
 
 ```
 내 컴퓨터에서 Hermes 플러그인 work-office(AI 사무실)가 제대로 돌아가지 않습니다. 원인을 찾아 내 컴퓨터에 맞게 고쳐 주세요.

@@ -69,7 +69,7 @@ class Hermes:
     def run(self, *args, timeout=60) -> str:
         r = subprocess.run([*self.command, *args], env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **QUIET)
         if r.returncode:
-            raise RuntimeError((r.stderr or r.stdout).strip()[-400:])
+            raise RuntimeError("\n".join(x.strip()[-700:] for x in (r.stderr, r.stdout) if x.strip()) or f"종료 코드 {r.returncode}")  # 까닭이 어느 쪽에 적힐지 몰라 둘 다 본다
         return r.stdout
 
     # ── 직원 한 명 = Hermes 프로필 하나 ──
