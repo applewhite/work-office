@@ -1,0 +1,25 @@
+# 빈 윈도우 컴퓨터에 진짜 Hermes를 깔고 수업 순서대로 돌려 본다. 답은 가짜 AI(tests/fake_ai.py)가 하므로 로그인과 비용이 없다
+name: 윈도우에서 진짜 Hermes로 시험
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Hermes 설치
+        shell: powershell
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 -OutFile $env:RUNNER_TEMP\install.ps1 -UseBasicParsing
+          powershell -ExecutionPolicy Bypass -File $env:RUNNER_TEMP\install.ps1 -NonInteractive -NoGatewayService -SkipBrowser -SkipComputerUse
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$env:LOCALAPPDATA\hermes\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: 이 저장소를 수강생처럼 설치해 수업 순서대로 돌리기
+        run: python -B tests/real_hermes.py hermes ${{ github.repository }}

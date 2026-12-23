@@ -20,7 +20,7 @@ QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {
 MARK = "office.json"  # 이 사무실이 만든 직원 폴더라는 표시
 CONFIG = """# 사무실이 만든 파일입니다. 직원을 다시 뽑거나 고치면 새로 씁니다.
 model:
-  provider: openai-codex
+  provider: {provider}
   default: {model}
 agent:
   reasoning_effort: low
@@ -46,6 +46,7 @@ _default_plugins_installed: [google, hermes-mobile-app-connector, qqbot, weixin]
 class Hermes:
     def __init__(self, home: Path, command: list, env: dict, logs: Path, trial=False):
         self.home, self.db, self.command, self.env, self.logs, self.is_trial = home, home / "kanban.db", command, env, logs, trial
+        self.fake = os.environ.get("WORK_OFFICE_TEST_AI", "")  # AI를 부르지 않는 시험(tests/real_hermes.py)에서만 쓰는 가짜 AI의 주소
         self.making, self.sign = threading.Lock(), None
         self.link = "checking"  # ChatGPT 연결: checking 확인 중, need 로그인 필요, ok 연결됨, bad 이 계정으로는 안 됨
 
@@ -80,13 +81,17 @@ class Hermes:
         mark = self.profile(pid) / MARK
         return not self.profile(pid).exists() or (mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("data") == str(data))
 
+    def config(self, model: str, toolsets=()) -> str:
+        who = f"custom\n  base_url: {self.fake}\n  api_key: test" if self.fake else "openai-codex"
+        return CONFIG.format(provider=who, model=model, toolsets=", ".join(toolsets))
+
     def ensure(self, pid: str, what: str, data: Path, model: str) -> None:
         """빈 자리(프로필)를 만들어 둔다. 8초쯤 걸리므로 사무실을 열 때 미리 만든다."""
         with self.making:
             home = self.profile(pid)
             if not (home / MARK).exists():
                 self.run("profile", "create", pid, "--no-alias", "--no-skills", "--description", what, timeout=120)
-                (home / "config.yaml").write_text(CONFIG.format(model=model, toolsets=""), encoding="utf-8")
+                (home / "config.yaml").write_text(self.config(model), encoding="utf-8")
                 (home / MARK).write_text(json.dumps({"data": str(data)}, ensure_ascii=False), encoding="utf-8")
 
     def seat(self, pid: str, office_root: Path, seat: str, model: str, toolsets: list, guide: str) -> None:
@@ -97,7 +102,7 @@ class Hermes:
         shutil.copytree(HERE / "plugin" / "office", dst, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
         (dst / "office.json").write_text(json.dumps({"root": str(office_root), "seat": seat}, ensure_ascii=False), encoding="utf-8")
         (home / "SOUL.md").write_text(guide.strip() + "\n" + (HERE / "자료" / "사무실_공통안내.md").read_text(encoding="utf-8"), encoding="utf-8")
-        (home / "config.yaml").write_text(CONFIG.format(model=model, toolsets=", ".join(toolsets)), encoding="utf-8")
+        (home / "config.yaml").write_text(self.config(model, toolsets), encoding="utf-8")
 
     def ask(self, pid: str, text: str) -> str:
         """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
@@ -137,17 +142,23 @@ class Hermes:
     # ── ChatGPT 연결. 로그인 정보는 읽지 않고 Hermes에게 묻는다 ──
     def connect(self, pid: str) -> None:
         """로그인돼 있는지 보고, AI에게 한마디를 시켜 이 계정으로 일할 수 있는지까지 확인한다."""
-        self.link = "checking"
-        try:
-            if "openai-codex: logged in" not in self.run("auth", "status", "openai-codex"):
-                self.link = "need"
+        self.link, end = "checking", time.time() + 75
+        while True:
+            try:
+                if not self.fake and "openai-codex: logged in" not in self.run("auth", "status", "openai-codex"):
+                    self.link = "need"
+                    return
+                if not self.ask(pid, "연결을 확인합니다. '네'라고만 답해 주세요."):
+                    raise RuntimeError("AI의 답이 비어 있음")
+                self.link = "ok"
                 return
-            if not self.ask(pid, "연결을 확인합니다. '네'라고만 답해 주세요."):
-                raise RuntimeError("AI의 답이 비어 있음")
-            self.link = "ok"
-        except Exception as exc:
-            self.link = "bad"
-            (self.logs / "연결확인.log").write_text(f"{exc}", encoding="utf-8")
+            except Exception as exc:
+                if "Gateway" in f"{exc}" and time.time() < end:  # 켜진 Hermes가 방금 만든 직원 폴더를 아직 모른다. 30초 안에 알아본다
+                    time.sleep(3)
+                    continue
+                self.link = "bad"
+                (self.logs / "연결확인.log").write_text(f"{exc}", encoding="utf-8")
+                return
 
     def login(self, start=False, change=False) -> dict:
         if change and self.is_trial:

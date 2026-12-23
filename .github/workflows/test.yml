@@ -1,4 +1,4 @@
-# AI를 부르지 않고 윈도우, 맥, 리눅스에서 사무실 프로그램을 돌려 본다
+# AI를 부르지 않고 윈도우와 리눅스에서 사무실 프로그램만 돌려 본다. 맥은 GitHub의 순서가 늦게 와서 제작자의 맥에서 돌린다
 name: 시험
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
