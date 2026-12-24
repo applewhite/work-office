@@ -7,7 +7,7 @@ const list=x=>Array.isArray(x)?x:[],num=v=>Number(v||0).toLocaleString(),won=v=>
 const jos=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c-44032)%28>0&&c>=44032&&c<=55203?a:b)};
 const web=u=>/^https?:\/\//i.test(u||''),out=(u,t)=>web(u)?h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},t):h('span',{},t);
 const SLUG={'블로그':'blog','영상':'video','자산관리':'asset','기업분석':'analysis','내 부서':'mine','회사 전체':'office'};
-const MODEL={'gpt-6-luna':'GPT-6 Luna','gpt-6.3-astra':'GPT-6.3 Astra'};
+const MODEL={'gpt-6-luna':'GPT-6 Luna','gpt-6.1-terra':'GPT-6.1 Terra','gpt-6.3-astra':'GPT-6.3 Astra'};
 const PLAN={'블로그':'블로그 초안 쓰기','자산관리':'주간 자산 보고서','기업분석':'새 공시 확인','회사 전체':'아침 브리핑'};
 let ST=null,PICK='',DLG=null,WEEK=null,PLAY=null,gone=false,COLOR=null,NAMES={},REELNO=0;
 const F={}; // 화면을 다시 그려도 적던 글이 남게 한다
@@ -94,7 +94,7 @@ const PANEL={
     s['깨진 초안']?h('p',{class:'bad'},`읽지 못한 초안 파일이 ${s['깨진 초안']}개 있어 건너뛰었습니다.`):null)],
   staff('블로그'),
   ['주제',[s['주제'],s['뺀 주소'],on,ST['멈춤']],()=>box('글감 찾기',null,h('label',{class:'f'},h('span',{},'주제'),field('b주제',(s['주제']||{})['주제'],{max:200,hint:'예: 작은 가게가 AI로 문의 답장을 줄이는 이야기'})),h('label',{class:'f'},h('span',{},'믿을 출처. 한 줄에 하나씩'),field('b출처',list((s['주제']||{})['출처']).join('\n'),{rows:2,hint:'예: 정부 지원 사업 공고'})),acts(btn('글감 찾기',go('블로그','find',()=>({'주제':val('b주제',(s['주제']||{})['주제']||''),'출처':val('b출처',list((s['주제']||{})['출처']).join('\n'))}),()=>wipe('b')),{main:true,off:on})),
-    list(s['뺀 주소']).length?more('뺀주소',`열어 보지 않은 주소 ${s['뺀 주소'].length}개를 뺐습니다`,h('ul',{class:'plain'},s['뺀 주소'].map(x=>h('li',{},typeof x==='string'?x:x['주소']||'')))):null)],
+    list(s['뺀 주소']).length?more('뺀주소',`열리지 않는 주소 ${s['뺀 주소'].length}개를 뺐습니다`,h('ul',{class:'plain'},s['뺀 주소'].map(x=>h('li',{},typeof x==='string'?x:x['주소']||'')))):null)],
   ['글감',[I,on,list(s['내 글']).length],()=>box('글감',h('small',{},I.length?`${I.length}개`:''),h('div',{class:'on-off'},note(list(s['내 글']).length?`내 글 ${s['내 글'].length}편의 말투를 따라 씁니다.`:'내가 쓴 글을 넣으면 그 말투를 따라 씁니다.'),btn('내 글 넣기',()=>open('내 글 넣기'))),
     I.length?h('ul',{class:'list'},I.map(x=>h('li',{},h('b',{},x['제목']),h('div',{class:'acts'},x['넘겨받음']&&chip(`${x['넘겨받음']}에서 받음`,'ok'),x['초안']&&chip(`초안 ${x['초안']}번`,'dark')),h('p',{class:'note'},x['왜']),more('글감'+x['번호'],`출처 ${list(x['출처']).length}곳과 확인한 사실`,facts(x)),acts(btn('이 글감으로 쓰기',go('블로그','write',{'번호':x['번호']}),{main:!x['초안'],off:on,k:'쓰기'+x['번호']})))).slice(0,6)):note('아직 없습니다. [글감 찾기]나 [연습 자료로 하기]를 눌러 주세요.'))],
   ['초안',[wr,on],()=>box('승인을 기다리는 초안',h('small',{},wr.length?`${wr.length}편`:''),wr.length?h('ul',{class:'list'},wr.map(d=>h('li',{},h('b',{},d['제목']),h('div',{class:'acts'},d['상태']==='승인 기다림'?chip('검증 통과','ok'):chip('검증 담당이 짚은 곳이 남음','no'),d['채울 곳'].length?chip(`대표가 채울 곳 ${d['채울 곳'].length}`,'wait'):null,d['연습']&&chip('연습 글'),d['인터넷에 남음']&&chip('인터넷에 아직 남음','no'),chip(`검증 ${list(d['검증']).length}번`)),acts(btn('글을 읽고 승인하기',()=>open('글 읽기',d['번호']),{main:true,k:'읽기'+d['번호']}),d['인터넷에 남음']&&btn('인터넷에서 다시 내리기',()=>open('글 내리기',d['번호']),{off:on,k:'다시내리기'+d['번호']}))))):note('아직 없습니다. 글감에서 [이 글감으로 쓰기]를 누르면 생깁니다.'))],
@@ -190,7 +190,7 @@ const wayText={'기업분석→블로그':['기업분석','블로그','검증을
 
 const WIN={
 '직원 뽑기'([k,who]){const s=list(ST['자리'][k]).find(x=>x['직원']===who),m=ST['직원'].find(x=>x['부서']===k&&x['직원']===who);if(!s)return null;const base=m||s;return{title:m?who:`${who} 뽑기`,secs:[['몸',[m,base['지침서'],busy(k)],()=>{const c=h('canvas',{'aria-hidden':'true',style:'width:104px;height:96px;image-rendering:pixelated;background:var(--mist);border-radius:10px;flex:none'});MAP.face(c,who);return h('div',{class:'box'},h('div',{style:'display:flex;gap:16px;align-items:center'},c,h('div',{},h('b',{style:'font-size:17px'},who),h('p',{},s['하는 일']),note(`도구: ${list(s['도구']).includes('web')?'웹 찾아보기':'없음. 받은 글만 읽고 답합니다'}`))),
-    h('label',{class:'f'},h('span',{},'모델'),pick('창모델',base['모델'],[['gpt-6-luna','GPT-6 Luna (Astra보다 더 많이 쓸 수 있음)'],['gpt-6.3-astra','GPT-6.3 Astra (어려운 일을 맡길 때)']],{off:who===MAP.CHECK})),h('label',{class:'f'},h('span',{},'업무 지침서. 일감을 받을 때마다 맨 먼저 읽는 글'),field('창지침',base['지침서'],{rows:11})),who===MAP.CHECK&&note('이 검증 담당 한 명이 블로그, 영상, 기업분석과 사고 시험을 검증합니다. 여기서 고친 지침서는 다음 검증부터 모든 부서에 쓰입니다. [사무실]에 앉은 검증 담당은 지침서가 따로 있습니다.'))}],
+    h('label',{class:'f'},h('span',{},'모델'),pick('창모델',base['모델'],[['gpt-6-luna','GPT-6 Luna (가장 넉넉함)'],['gpt-6.1-terra','GPT-6.1 Terra (자주 틀릴 때)'],['gpt-6.3-astra','GPT-6.3 Astra (어려운 일을 맡길 때)']],{off:who===MAP.CHECK})),h('label',{class:'f'},h('span',{},'업무 지침서. 일감을 받을 때마다 맨 먼저 읽는 글'),field('창지침',base['지침서'],{rows:11})),who===MAP.CHECK&&note('이 검증 담당 한 명이 블로그, 영상, 기업분석과 사고 시험을 검증합니다. 여기서 고친 지침서는 다음 검증부터 모든 부서에 쓰입니다. [사무실]에 앉은 검증 담당은 지침서가 따로 있습니다.'))}],
   ['발',[busy(k),!!m],()=>foot(btn('닫기',shut,{k:'발닫기'}),who===MAP.CHECK&&btn('처음 글로 되돌리기',()=>{F['창지침']=s['지침서'];dialog();toast('처음 지침서를 불러왔습니다. 저장해야 바뀝니다.')}),btn(m?'지침서 저장하기':'출근시키기',async()=>{await post(`${SLUG[k]}/hire`,{'직원':who,'지침서':val('창지침',base['지침서']),'모델':val('창모델',base['모델'])});shut();toast(m?'지침서를 저장하고 있습니다.':`${who}이 출근하고 있습니다.`)},{main:true,off:busy(k)||(k==='내 부서'&&!!m)}))]]}},
 
 '예약'(k){const n=PLAN[k],p=list(room('회사 전체')['예약']).find(x=>x['이름']===n)||{},days=p['요일']===null||p['요일']===undefined?(k==='자산관리'?'월':'월화수목금'):p['요일']||'월화수목금토일';return{title:`${k==='회사 전체'?'아침 브리핑':k} 예약`,secs:[

@@ -252,9 +252,17 @@ class Company:
             pid = old.get("자리") or next(p for i in range(1, 200) if (p := f"{self.h.prefix}d{i}") not in used and self.h.ours(p, self.data))
             all_[f"{room}/{who}"] = {"자리": pid, "부서": room, "직원": who, "지침서": guide.strip(), "도구": list(tools), "모델": model, "뽑은 때": old.get("뽑은 때") or datetime.now().isoformat(timespec="seconds")}
             save(self.data / "직원명부.json", all_)
-        self._seat(all_[f"{room}/{who}"])
+        new = all_[f"{room}/{who}"]
+        try:
+            self._seat(new)
+        except Exception:  # 자리를 못 만들었으면 앉은 것으로 남기지 않는다. 다시 누르면 처음부터 한다
+            with self.cv:
+                all_ = self.staff()
+                all_.update({f"{room}/{who}": old}) if old else all_.pop(f"{room}/{who}", None)
+                save(self.data / "직원명부.json", all_)
+            raise
         self.log(room, who, "지침서를 고침" if old else "출근함")
-        return all_[f"{room}/{who}"]
+        return new
 
     def _seat(self, s: dict) -> None:
         self.h.ensure(s["자리"], f"{s['부서']} {s['직원']}", self.data, s["모델"])
@@ -267,8 +275,8 @@ class Company:
         self.check()
         s = self.staff().get(f"{room}/{who}")
         if not s:
-            raise ValueError(f"{who}가 아직 없습니다. 먼저 [직원 뽑기]를 눌러 주세요.")
-        if not (self.h.profile(s["자리"]) / "config.yaml").exists():
+            raise ValueError(f"{who} 자리가 비어 있습니다. 먼저 [직원 뽑기]를 눌러 주세요.")
+        if not (self.h.profile(s["자리"]) / "office.json").exists():
             self._seat(s)
         with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as f:
             f.write(text)

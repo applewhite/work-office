@@ -73,6 +73,23 @@ def give(b):
 blog = R.by["블로그"]
 sub("blog").opens = lambda u: "열림" if not u.endswith("/2") else "404"
 blocked("직원 없이 글감 찾기", lambda: P("blog/find", 주제="시험"), "직원 뽑기")
+real, was = c.h.ensure, lambda: c.staff().get("블로그/글감 담당")
+c.h.ensure = lambda *a: (_ for _ in ()).throw(RuntimeError("시험: 자리를 못 만듦"))
+P("blog/hire", 직원="글감 담당")
+ok("자리를 못 만들면 뽑은 것으로 남지 않음", done("블로그", good=False)["상태"] == "못 함" and not was())
+c.h.ensure = real
+for w in ("글감 담당", "글쓰기 담당"):
+    P("blog/hire", 직원=w)
+    done("블로그")
+c.h.ensure = lambda *a: (_ for _ in ()).throw(RuntimeError("시험: 자리를 못 만듦"))
+old = was()
+P("blog/hire", 직원="글감 담당", 지침서="새 지침서", 모델="gpt-6.1-terra")
+ok("고치다 실패하면 앞의 지침서가 남음", done("블로그", good=False)["상태"] == "못 함" and was() == old)
+c.h.ensure = real
+for w in ("글감 담당", "글쓰기 담당"):
+    P("blog/hire", 직원=w, 모델="gpt-6.1-terra")
+    done("블로그")
+ok("Terra를 고를 수 있음", was()["모델"] == "gpt-6.1-terra")
 for w in ("글감 담당", "글쓰기 담당"):
     P("blog/hire", 직원=w)
     done("블로그")

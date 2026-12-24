@@ -29,7 +29,7 @@ base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
 save, load, DAYS = base.save, base.load, base.DAYS
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}  # 윈도우에서 검은 명령 창이 뜨지 않게
-LUNA, ASTRA = "gpt-6-luna", "gpt-6.3-astra"
+LUNA, TERRA, ASTRA = "gpt-6-luna", "gpt-6.1-terra", "gpt-6.3-astra"
 HOLE = re.compile(r"\[대표가 채울 곳[^\]]*\]")
 NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 OPINION = re.compile(r"매수|매도|목표\s*주가|목표가|투자\s*의견|사야 (?:합|할)|팔아야 (?:합|할)|추천(?:합|드립)")
@@ -204,9 +204,9 @@ class Room:
         if who not in self.people:
             raise ValueError("이 부서에 없는 자리입니다.")
         p, guide = self.people[who], str(a.get("지침서") or "")[:8000]
-        if a.get("모델") not in (None, LUNA, ASTRA):
+        if a.get("모델") not in (None, LUNA, TERRA, ASTRA):
             raise ValueError("모델을 골라 주세요.")
-        return self.start("직원 뽑기", lambda say: (say(f"{who}가 첫 출근을 합니다.", who), self.c.hire(self.name, who, guide.strip() or self.guide(who), p.get("도구", ()), a.get("모델") or p.get("모델", LUNA)))[1] and None, who)
+        return self.start("직원 뽑기", lambda say: (say(f"{who}{particle(who, '이')} 첫 출근을 합니다.", who), self.c.hire(self.name, who, guide.strip() or self.guide(who), p.get("도구", ()), a.get("모델") or p.get("모델", LUNA)))[1] and None, who)
 
     def need(self, who: str) -> None:
         """따로 뽑지 않아도 되는 자리는 처음 일을 시킬 때 기본 지침서로 앉힌다."""
