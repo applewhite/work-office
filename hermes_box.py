@@ -19,6 +19,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}  # 윈도우에서 검은 명령 창이 뜨지 않게
+
+
+def end(p) -> None:
+    """시간이 지난 Hermes를 끈다. 윈도우에서는 딸린 프로그램까지 꺼야 한다. 하나라도 남으면 출력이 닫히지 않아 사무실도 함께 멈춘다."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdin=subprocess.DEVNULL, capture_output=True, **QUIET)
+    p.kill()
+    try:
+        p.wait(10)
+    except subprocess.TimeoutExpired:
+        pass
+    if os.name != "nt":  # 윈도우에서는 읽는 스레드가 물고 있을 수 있어 닫지 않는다. 닫으려다 여기서 멈춘다
+        p.stdout.close(); p.stderr.close()
+
+
 MARK = "office.json"  # 이 사무실이 만든 직원 폴더라는 표시
 CONFIG = """# 사무실이 만든 파일입니다. 직원을 다시 뽑거나 고치면 새로 씁니다.
 model:
@@ -81,10 +96,15 @@ class Hermes:
         return cls(home, command, {**env, "HERMES_HOME": str(home), "NO_COLOR": "1", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1"}, logs)
 
     def run(self, *args, timeout=60) -> str:
-        r = subprocess.run([*self.command, *args], env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **QUIET)
+        r = subprocess.Popen([*self.command, *args], env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", **QUIET)
+        try:
+            out, err = r.communicate(timeout=timeout)
+        except BaseException:
+            end(r)
+            raise
         if r.returncode:
-            raise RuntimeError("\n".join(x.strip()[-700:] for x in (r.stderr, r.stdout) if x.strip()) or f"종료 코드 {r.returncode}")  # 까닭이 어느 쪽에 적힐지 몰라 둘 다 본다
-        return r.stdout
+            raise RuntimeError("\n".join(x.strip()[-700:] for x in (err, out) if x.strip()) or f"종료 코드 {r.returncode}")  # 까닭이 어느 쪽에 적힐지 몰라 둘 다 본다
+        return out
 
     # ── 직원 한 명 = Hermes 프로필 하나 ──
     def profile(self, pid: str) -> Path:
@@ -113,8 +133,10 @@ class Hermes:
                 if not (note.exists() and (home / "SOUL.md").exists()):  # 앞에서 만들다 끊긴 폴더가 있으면 그대로 쓴다
                     try:
                         self.run("profile", "create", pid, "--no-alias", "--no-skills", "--description", what, timeout=180)
-                    except (RuntimeError, subprocess.TimeoutExpired):
+                    except (RuntimeError, subprocess.TimeoutExpired) as exc:
                         if not (note.exists() and (home / "SOUL.md").exists()):  # 컴퓨터가 느리면 폴더를 다 만들고도 답이 늦게 온다
+                            if isinstance(exc, subprocess.TimeoutExpired):
+                                raise RuntimeError("직원 자리를 만드는 데 3분이 넘게 걸려 멈췄습니다. 다른 프로그램을 닫고 다시 눌러 주세요.") from exc
                             raise
                 (home / "config.yaml").write_text(self.config(model), encoding="utf-8")
                 (home / MARK).write_text(json.dumps({"data": str(data)}, ensure_ascii=False), encoding="utf-8")
@@ -135,9 +157,15 @@ class Hermes:
         mark = self.profile(pid) / "plugins" / "office" / MARK
         return mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("stamp") == STAMP
 
-    def ask(self, pid: str, text: str) -> str:
+    def ask(self, pid: str, text: str, tries: int = 1) -> str:
         """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
-        out = self.run("-p", pid, "chat", "-Q", "-q", text, timeout=90)
+        for left in range(tries - 1, -1, -1):
+            try:
+                out = self.run("-p", pid, "chat", "-Q", "-q", text, timeout=90)
+                break
+            except subprocess.TimeoutExpired:  # 느린 컴퓨터에서 Hermes가 켜지다 멈추는 일이 드물게 있다
+                if not left:
+                    raise
         return " ".join(x.strip() for x in out.splitlines() if x.strip() and not x.startswith("session_id:"))
 
     def think(self, text: str, model: str = "gpt-6-luna") -> str:

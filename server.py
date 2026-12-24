@@ -275,7 +275,7 @@ class Office:
                 self.emit("step", seat=seat, text="업무 지침서를 읽는 중")
                 self.h.seat(self.pid(seat), self.root, seat, c["model"], [t["set"] for t in TOOLS if t["key"] in c["tools"]], guide)
                 if first:
-                    hello = self.h.ask(self.pid(seat), f"오늘이 첫 출근입니다. 이름은 {c['name']}입니다. 대표에게 인사해 주세요. 한 문장, 40자 안쪽으로, 이름과 맡은 일을 넣어서 말해 주세요.")
+                    hello = self.h.ask(self.pid(seat), f"오늘이 첫 출근입니다. 이름은 {c['name']}입니다. 대표에게 인사해 주세요. 한 문장, 40자 안쪽으로, 이름과 맡은 일을 넣어서 말해 주세요.", tries=2)
                     self.emit("hello", seat=seat, text=hello[:120])
                 self.settling.discard(seat)
                 self.emit("ready", seat=seat)

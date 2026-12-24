@@ -114,7 +114,7 @@ def main():
         setup = get("/setup"); guide = setup["guides"]["접수"]
         r = post("/hire", seat="접수", name="콩이", owner="김대표", guide=guide, model=setup["models"][0]["id"], form=["상품", "수량", "로고 색 수", "받을 곳"], tools=["read", "memo"], main_kind="견적 문의")
         ok("직원을 뽑음", "error" not in r, r.get("error", ""))
-        hello = until(lambda: next((e for e in get("/record") if e["type"] in ("hello", "ready") and e.get("text")), None) or any(e["type"] == "ready" for e in get("/record")), 90)
+        hello = until(lambda: next((e for e in get("/record") if e["type"] in ("hello", "ready") and e.get("text")), None) or any(e["type"] == "ready" for e in get("/record")), 240)
         ok("출근해서 준비를 마침", hello, hello.get("text", "") if isinstance(hello, dict) else "")
         ok("지침서가 SOUL.md에 들어감", get("/files?seat=접수")["soul"].startswith(guide.strip()[:40]))
         for n, how in ((1, "done"), (2, "done"), (3, "hold"), (4, "done")):
@@ -127,7 +127,7 @@ def main():
         n = post("/mail", subject="머그컵", body="머그컵 1,200개 견적 부탁드려요. 로고는 한 가지 색입니다.")["n"]; post("/assign", n=n, seat="접수"); ok("고친 지침서대로 1,200개는 대표에게 물어봄", until(lambda: last(n, "done", "hold"), 120) and last(n, "done", "hold")["type"] == "hold")
         r = post("/again", n=2, seat="접수"); until(lambda: last(r["n"], "start", "open"), 60); s = post("/stop", n=r["n"]); ok("일하는 중에 멈춤", "error" not in s and until(lambda: last(r["n"], "stopped"), 30), s.get("error", ""))
         for seat, name in (("견적", "셈이"), ("답장", "글이"), ("검증", "꼼이")):
-            r = post("/hire", seat=seat, name=name, owner="김대표", guide=setup["guides"][seat], model=setup["models"][0]["id"]); ok(f"{seat} 담당을 뽑음", "error" not in r and until(lambda: any(e["type"] == "ready" and e.get("seat") == seat for e in get("/record")), 90), r.get("error", ""))
+            r = post("/hire", seat=seat, name=name, owner="김대표", guide=setup["guides"][seat], model=setup["models"][0]["id"]); ok(f"{seat} 담당을 뽑음", "error" not in r and until(lambda: any(e["type"] == "ready" and e.get("seat") == seat for e in get("/record")), 240), r.get("error", ""))
         n = post("/mail", subject="에코백", body="에코백 300개 견적 부탁드려요. 로고는 한 가지 색이고 받을 곳은 서울 마포구 양화로 45입니다.")["n"]; t = time.time(); post("/assign", n=n, seat="접수"); until(lambda: last(n, "clear", "hold", "trouble"), 240); e = last(n, "clear", "hold", "trouble")
         ok("네 직원이 이어서 일해 보낼 준비를 마침", e.get("type") == "clear", f"{time.time() - t:.1f}초 {e.get('type')} {e.get('error', '')}"); d = json.dumps([x for x in get("/record") if x.get("n") == n], ensure_ascii=False); ok("합계 1,350,000원", "1,350,000원" in d)
         with urllib.request.urlopen(f"http://127.0.0.1:{AI}/seen", timeout=10) as f: seen = json.loads(f.read())
