@@ -12,6 +12,7 @@ import signal
 import socket
 import sqlite3
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -42,9 +43,17 @@ auxiliary:
 _config_version: 60
 _default_plugins_installed: [google, hermes-mobile-app-connector, qqbot, weixin]
 """
-COMMON = "사무실_공통안내.md"  # 지침서 뒤에 붙는 글
+
+
+
+def common(seat: str) -> Path:
+    """지침서 뒤에 붙는 글. 접수와 연습용 접수는 같은 글을 읽는다."""
+    mine = HERE / "자료" / f"사무실_공통안내_{seat}.md"
+    return mine if mine.exists() else HERE / "자료" / "사무실_공통안내.md"
+
+
 # 직원 폴더에 넣는 것의 지문. 새 판에서 이 가운데 하나라도 바뀌면 이미 출근한 직원도 다시 앉힌다
-STAMP = hashlib.sha256(b"".join([CONFIG.encode(), *(p.read_bytes() for p in [HERE / "자료" / COMMON, *sorted((HERE / "plugin" / "office").glob("*.*"))])])).hexdigest()[:16]
+STAMP = hashlib.sha256(b"".join([CONFIG.encode(), *(p.read_bytes() for p in [*sorted((HERE / "자료").glob("사무실_공통안내*.md")), *sorted((HERE / "plugin" / "office").glob("*.*"))])])).hexdigest()[:16]
 
 
 class Hermes:
@@ -52,6 +61,7 @@ class Hermes:
         self.home, self.db, self.command, self.env, self.logs, self.is_trial = home, home / "kanban.db", command, env, logs, trial
         self.fake = os.environ.get("WORK_OFFICE_TEST_AI", "")  # AI를 부르지 않는 시험(tests/real_hermes.py)에서만 쓰는 가짜 AI의 주소
         self.making, self.sign = threading.Lock(), None
+        self.prefix, self.data = "office-", None  # 사무실을 열 때 정해진다
         self.link = "checking"  # ChatGPT 연결: checking 확인 중, need 로그인 필요, ok 연결됨, bad 이 계정으로는 안 됨
 
     @classmethod
@@ -83,7 +93,11 @@ class Hermes:
     def ours(self, pid: str, data: Path) -> bool:
         """이 이름의 직원 폴더를 써도 되는가. 수강생이 원래 쓰던 Hermes 직원과 이름이 겹치면 건드리지 않는다."""
         mark = self.profile(pid) / MARK
-        return not self.profile(pid).exists() or (mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("data") == str(data))
+        return not self.profile(pid).exists() or self.note(pid, data).exists() or (mark.exists() and json.loads(mark.read_text(encoding="utf-8")).get("data") == str(data))
+
+    def note(self, pid: str, data: Path) -> Path:
+        """이 직원 폴더를 우리가 만들기 시작했다는 쪽지. 만드는 도중에 끊겨도 다음에 이어서 쓸 수 있다."""
+        return Path(data) / f".만드는중_{pid}"
 
     def config(self, model: str, toolsets=()) -> str:
         who = f"custom\n  base_url: {self.fake}\n  api_key: test" if self.fake else "openai-codex"
@@ -92,11 +106,19 @@ class Hermes:
     def ensure(self, pid: str, what: str, data: Path, model: str) -> None:
         """빈 자리(프로필)를 만들어 둔다. 8초쯤 걸리므로 사무실을 열 때 미리 만든다."""
         with self.making:
-            home = self.profile(pid)
+            home, note = self.profile(pid), self.note(pid, data)
             if not (home / MARK).exists():
-                self.run("profile", "create", pid, "--no-alias", "--no-skills", "--description", what, timeout=120)
+                if not home.exists():
+                    note.parent.mkdir(parents=True, exist_ok=True); note.write_text("", encoding="utf-8")
+                if not (note.exists() and (home / "SOUL.md").exists()):  # 앞에서 만들다 끊긴 폴더가 있으면 그대로 쓴다
+                    try:
+                        self.run("profile", "create", pid, "--no-alias", "--no-skills", "--description", what, timeout=180)
+                    except (RuntimeError, subprocess.TimeoutExpired):
+                        if not (note.exists() and (home / "SOUL.md").exists()):  # 컴퓨터가 느리면 폴더를 다 만들고도 답이 늦게 온다
+                            raise
                 (home / "config.yaml").write_text(self.config(model), encoding="utf-8")
                 (home / MARK).write_text(json.dumps({"data": str(data)}, ensure_ascii=False), encoding="utf-8")
+                note.unlink(missing_ok=True)
 
     def seat(self, pid: str, office_root: Path, seat: str, model: str, toolsets: list, guide: str) -> None:
         """업무 지침서(SOUL.md), 모델과 도구(config.yaml), 도구 코드(plugins/office)를 직원 폴더에 넣는다."""
@@ -104,7 +126,7 @@ class Hermes:
         dst = home / "plugins" / "office"
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(HERE / "plugin" / "office", dst, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-        (home / "SOUL.md").write_text(guide.strip() + "\n" + (HERE / "자료" / COMMON).read_text(encoding="utf-8"), encoding="utf-8")
+        (home / "SOUL.md").write_text(guide.strip() + "\n" + common(seat).read_text(encoding="utf-8"), encoding="utf-8")
         (home / "config.yaml").write_text(self.config(model, toolsets), encoding="utf-8")
         (dst / MARK).write_text(json.dumps({"root": str(office_root), "seat": seat, "stamp": STAMP}, ensure_ascii=False), encoding="utf-8")
 
@@ -117,6 +139,20 @@ class Hermes:
         """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
         out = self.run("-p", pid, "chat", "-Q", "-q", text, timeout=90)
         return " ".join(x.strip() for x in out.splitlines() if x.strip() and not x.startswith("session_id:"))
+
+    def think(self, text: str, model: str = "gpt-6-luna") -> str:
+        """도구 없는 도우미에게 긴 글을 주고 답을 받는다. 시험 메일을 짓거나 지침서를 고칠 때 쓴다."""
+        pid = self.prefix + "helper"
+        self.ensure(pid, "지침서 도우미", self.data, model)
+        (self.profile(pid) / "SOUL.md").write_text("당신은 작은 회사의 업무 지침서와 시험 문제를 다루는 도우미입니다. 시킨 모양대로만 답합니다.\n", encoding="utf-8")
+        (self.profile(pid) / "config.yaml").write_text(self.config(model), encoding="utf-8")
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as f:
+            f.write(text)
+        try:
+            out = self.run("-p", pid, "chat", "-Q", "--query-file", f.name, timeout=240)
+        finally:
+            Path(f.name).unlink(missing_ok=True)
+        return "\n".join(x for x in out.splitlines() if not x.startswith("session_id:")).strip()
 
     # ── 일감 ──
     def add(self, title: str, body: str, pid: str) -> str:

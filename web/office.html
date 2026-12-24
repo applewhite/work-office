@@ -20,6 +20,10 @@ button.main{background:var(--blue);border-color:var(--blue);color:#fff}
 h1{font-size:20px;margin:0}
 .tabs{display:flex;background:var(--mist);border-radius:9px;padding:3px}
 .tabs a{padding:5px 14px;border-radius:7px;text-decoration:none;color:var(--soft);font-size:14px}.tabs a[aria-current]{background:#fff;color:var(--ink);font-weight:700}
+.menu{display:flex;gap:4px;margin-right:6px}.menu a{padding:6px 13px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600}.menu a:hover{background:var(--mist)}.menu a[aria-current]{background:var(--ink);color:#fff}
+.halt{background:#FFE9E4;border:1px solid #F0B4A8;border-radius:10px;padding:10px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between}.halt.calm{background:var(--paper);border-color:var(--line);color:var(--soft);padding-top:6px;padding-bottom:6px}.halt a{color:var(--ink);font-weight:700}
+.sign{position:absolute;left:56%;top:.6%;transform:translateX(-50%);font-size:clamp(9px,2.3cqw,22px);line-height:1;padding:.4em .8em;background:var(--ink-plate,var(--ink));color:#fff;border:2px solid #fff;border-radius:3px;white-space:nowrap}
+.seats{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}.seats button{font-size:13px;padding:4px 10px}.seats button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}.seats button.none{color:var(--soft);border-style:dashed}
 .live{font-size:13px;color:var(--soft);margin-right:auto}
 .conn{font-size:13px;color:var(--soft);display:flex;gap:8px;align-items:center}.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:#9AA7D6}.conn.ok::before{background:#2FA86F}.conn button{font-size:12.5px;padding:2px 9px}
 .login{background:var(--paper);border:2px solid var(--blue);border-radius:12px;padding:16px 20px;margin-bottom:12px;max-width:660px;display:grid;gap:12px;font-size:17px;line-height:1.5}.login p{margin:0}.login .acts{display:flex;gap:8px}.login button{font-size:16px;padding:9px 18px}
@@ -28,12 +32,12 @@ h1{font-size:20px;margin:0}
 .office{position:relative;container-type:inline-size;border-radius:12px;overflow:hidden;background:var(--ink)}
 canvas#c{display:block;width:100%;height:auto;aspect-ratio:304/190}
 .layer{position:absolute;inset:0 0 auto 0;aspect-ratio:304/190;pointer-events:none;font-family:Galmuri11,sans-serif}
-.tag{position:absolute;transform:translate(-50%,0);font-size:clamp(9px,2.05cqw,20px);line-height:1;padding:.32em .5em;background:var(--ink);color:#fff;border-radius:3px;white-space:nowrap}
+.tag{position:absolute;transform:translate(-50%,0);font-size:clamp(9px,2.05cqw,20px);line-height:1;padding:.32em .5em;background:var(--ink-plate,var(--ink));color:#fff;border-radius:3px;white-space:nowrap}
 .tag.vac{background:rgba(16,22,48,.42)}
 .tag b{font-weight:400;opacity:.75;margin-left:.45em}
 .seatbtn{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font-family:inherit;font-size:clamp(10px,2.2cqw,21px);line-height:1;padding:.55em .8em;border-radius:5px;border:2px solid var(--ink);background:#fff;box-shadow:0 .22em 0 var(--ink)}
 .seatbtn:hover{background:var(--mist);border-color:var(--ink)}
-.bub{position:absolute;transform:translate(0,-100%);font-size:clamp(10px,2.25cqw,22px);line-height:1.3;padding:.5em .65em;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:5px;max-width:62%;width:max-content;word-break:keep-all}
+.bub{position:absolute;z-index:1;transform:translate(0,-100%);font-size:clamp(10px,2.25cqw,22px);line-height:1.3;padding:.5em .65em;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:5px;max-width:62%;width:max-content;word-break:keep-all}
 .bub i{position:absolute;bottom:-7px;width:9px;height:9px;background:inherit;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 .bub.hold{background:var(--lime)}
 .cap{margin:0;padding:12px 16px 13px;font-size:16px;line-height:1.45;color:#fff;min-height:48px}
@@ -41,7 +45,7 @@ canvas#c{display:block;width:100%;height:auto;aspect-ratio:304/190}
 .staff canvas{width:76px;height:76px;image-rendering:pixelated;background:var(--mist);border-radius:10px;grid-row:span 2}
 .staff h2{margin:0;font-size:18px}.staff h2 small{font-weight:400;color:var(--soft);font-size:14px;margin-left:8px}
 .staff p{margin:0;font-size:14px;color:var(--soft)}
-.staff .acts{grid-row:1/span 2;grid-column:3;display:flex;flex-direction:column;gap:6px}
+.staff .acts{grid-row:span 2;grid-column:3;display:flex;flex-direction:column;gap:6px}
 .start{margin:10px 2px 0;display:flex;gap:6px 14px;flex-wrap:wrap}.start button{border:0;background:none;padding:2px 0;font-size:13px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}.start button:hover{color:var(--blue)}
 #olist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;max-height:50vh;overflow-y:auto}#olist li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}#olist b{display:block}#olist small{color:var(--soft)}
 .right{display:grid;gap:12px;min-width:0}
@@ -56,7 +60,7 @@ body:not(.slide) #list{max-height:226px;overflow-y:auto}
 #list b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #list .no{font-variant-numeric:tabular-nums;color:var(--soft);font-size:13px}
 .chip{font-size:12px;padding:2px 8px;border-radius:5px;background:#EDF1FC;color:var(--soft);white-space:nowrap}
-.chip.busy{background:var(--blue);color:#fff}.chip.done{background:var(--ink);color:#fff}.chip.hold{background:var(--lime);color:var(--ink);font-weight:700}
+.chip.busy{background:var(--blue);color:#fff}.chip.done{background:var(--ink);color:#fff}.chip.hold{background:var(--lime);color:var(--ink);font-weight:700}.chip.ok{background:#E3F6EC;color:#14663F;font-weight:700}.chip.no{background:#FFE1DB;color:#9B2417;font-weight:700}
 .re{font-size:12px;color:var(--soft);margin-right:7px;white-space:nowrap}
 .empty{padding:18px 16px;color:var(--soft);margin:0}
 .pair{display:grid;grid-template-columns:1fr 1fr}
@@ -66,6 +70,13 @@ h3{font-size:13px;margin:0 0 8px;color:var(--soft);font-weight:600}
 dl{margin:0;display:grid;gap:8px}dl div{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px}
 dt{color:var(--soft);font-size:13.5px}dd{margin:0;overflow-wrap:anywhere}dd.no{color:var(--soft)}
 dd mark{background:none;color:#B4232E;font-weight:700}
+.fresh{border-top:1px solid var(--line);padding:12px 16px 14px;display:grid;gap:8px;justify-items:start}.fresh h3,.fresh p{margin:0}.fresh p{font-size:14px;color:var(--soft)}.fresh table{width:auto;border-collapse:collapse}.fresh th,.fresh td{padding:4px 28px 4px 0;text-align:left}.fresh th{font-size:13px;color:var(--soft)}.fresh .marks{padding-top:0}.fresh .marks button{padding:3px 7px;margin:0 4px 4px 0;font-size:13px;border-radius:6px}.fresh .marks .x{color:#C7362B;border-color:#F0B4A8}.fresh .marks .on{outline:2px solid var(--blue)}
+.papers{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}.papers>div{padding:12px 16px 14px;min-width:0}.papers>div:only-child{grid-column:1/-1}.papers>div+div{border-left:1px solid var(--line)}.papers>div.wide{grid-column:1/-1;border-left:0}.papers>div+div.wide{border-top:1px solid var(--line)}.papers pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}.papers h3{display:flex;justify-content:space-between;align-items:center;gap:8px}.papers h3 button{font-size:12.5px;padding:2px 9px;font-weight:400}.papers ul{margin:6px 0 0;padding-left:18px}.papers p{margin:0}.papers p+p{margin-top:5px}
+.papers .bad{color:#B4232E;font-weight:700}.papers .good{color:#2C6BD9;font-weight:700}.note2{border-top:1px solid var(--line);padding:9px 16px 10px;margin:0;font-size:13.5px;color:var(--soft);background:#FAFBFF}.note2.odd{background:#FFF6DE;color:#6A4B00}
+.rights{font-size:14px}.rights td,.rights th{text-align:left!important;white-space:normal!important;max-width:none!important;width:auto!important;vertical-align:top;padding:8px 10px!important}.rights tbody tr{cursor:default}.rights tr:hover{background:none}.rights td b{display:block;color:var(--ink);font-size:14.5px}
+.sum{background:var(--bg);border-radius:10px;padding:12px 14px;margin-top:14px}.sum .line{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.sum label{font-size:13px}.sum input{width:110px!important}.sum select{width:auto!important}.sum pre{margin:10px 0 0;font:inherit;white-space:pre-wrap}
+.edit input,.edit select{padding:5px 8px!important;font-size:14px}.edit td{padding:4px!important}
+.skill{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:8px;font-size:14px}.skill .line{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.skill b{margin-right:auto}.skill pre{margin:6px 0 0;font:inherit;color:var(--soft);white-space:pre-wrap;max-height:120px;overflow:auto}.skill .line+.line{margin-top:8px}
 .boss{border-top:1px solid var(--line);padding:12px 16px 14px;border-left:6px solid var(--lime)}
 .boss p{margin:0 0 8px}.boss form{display:flex;gap:8px}.boss input{flex:1;min-width:0;padding:7px 11px;border:1px solid var(--line);border-radius:8px}
 .way{border-top:1px solid var(--line);padding:12px 16px 14px;background:#FAFBFF}
@@ -80,7 +91,7 @@ dialog h2{font-size:20px;margin:0 0 14px}
 label{display:grid;gap:5px;font-size:14px}label>span,.lab{color:var(--soft);font-size:13.5px}
 dialog input[type=text],dialog textarea,dialog select{padding:8px 11px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
 dialog textarea{resize:vertical;line-height:1.6}#hguide{font-size:14px;line-height:1.55}
-.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:16px}.row .msg{margin-right:auto;font-size:14px;color:#B4232E}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:16px}.row .msg{margin-right:auto;font-size:14px;color:#B4232E}.row .msg.ok{color:var(--soft)}
 #hform{padding-bottom:0}#hform .row{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);margin:16px -24px 0;padding:12px 24px 16px}
 .note{margin:6px 0 0;font-size:13px;color:var(--soft)}
 .hire{display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px}
@@ -99,38 +110,61 @@ dialog textarea{resize:vertical;line-height:1.6}#hguide{font-size:14px;line-heig
 pre.file{margin:0;background:#101630;color:#EAF0FF;border-radius:10px;padding:14px 16px;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:46vh;overflow:auto}
 .files{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.files h3{color:var(--ink);font-size:15px}
 .files p{margin:0 0 8px;font-size:14px;color:var(--soft)}pre.file i{font-style:normal;color:#8E9CCF}
+/* 시험지와 점수표 */
+.two{justify-self:start}.two button{border:0;background:none;padding:5px 14px;border-radius:7px;color:var(--soft)}.two button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}.two small{font-weight:400;color:var(--soft);margin-left:4px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{padding:5px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600;color:var(--soft);font-size:13px}
+th:nth-child(1),td:nth-child(1){padding-left:16px;color:var(--soft);font-size:13px;width:1%}th:nth-child(2),td:nth-child(2){text-align:left;max-width:0;width:60%;overflow:hidden;text-overflow:ellipsis}th:last-child,td:last-child{padding-right:14px}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}tbody tr[aria-selected=true]{background:var(--mist)}td.ans{font-size:13px;color:var(--soft)}
+td.m{width:44px}td.m button{border:0;background:none;padding:0 6px;font-size:17px;line-height:1.35;font-weight:700;border-radius:6px;color:#2C6BD9}td.m .x{color:#C7362B;font-size:21px;line-height:1.1}td.m .new{background:#C7362B;color:#fff}td.m .on{outline:2px solid var(--ink);outline-offset:0}td.m i{font-style:normal;color:#9AA7D6}
+tfoot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;padding-top:7px;padding-bottom:7px}tfoot td.m{font-size:15.5px}th.past,td.past{opacity:.45}#eold{margin:0;padding:8px 16px 9px}#mroom:empty{display:none}#mroom{margin:8px 0 0}.made>.lab{margin:0}.made small.diffr{color:#B4232E}
+.next{padding:11px 16px 13px;border-top:1px solid var(--line);display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}.next p{margin:0;flex:1 1 200px}
+.chg{margin-top:12px;padding:12px 16px 14px;font-size:14px}.chg h3{margin-bottom:8px}.chg ul,.diff ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.chg li,.diff li{padding:3px 9px;border-radius:6px;overflow-wrap:anywhere}li.add{background:#E9EEFF}li.add::before{content:"더함  ";color:var(--blue);font-weight:700}li.cut{background:#F3F4F9;color:var(--soft)}li.cut::before{content:"뺌  ";font-weight:700}
+.why{border-bottom:1px solid var(--line);padding:11px 16px 13px;border-left:6px solid #C7362B}.why.ok{border-left-color:#2C6BD9}.why p{margin:0}.why p+p{margin-top:4px}.why small{color:var(--soft);font-size:13.5px}
+.fix{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:20px}.wrongs{display:grid;gap:8px;align-content:start;max-height:62vh;overflow-y:auto}.wrongs article{border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}.wrongs h3{color:var(--ink);font-size:14.5px;margin:0 0 4px}.wrongs p{margin:0}.wrongs p.b{color:var(--soft);margin-top:5px}#grule{font-size:14px}#gsay{width:100%;resize:vertical;line-height:1.7}#grule .row{margin:0;padding:9px 0 3px;position:sticky;bottom:0;background:#fff}#grule .made{display:grid;gap:7px;max-height:none;margin:0}#grule article{display:block}#grule small{color:var(--soft)}#grule label b{display:block;margin:3px 0 5px;color:var(--ink)}#grule input{width:100%}.wrongs .rule{margin-top:7px;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--bg);border-radius:8px;padding:6px 6px 6px 10px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.bar b{font-size:15px}#gtext{height:min(50vh,470px);font-size:14px;line-height:1.55}.diff{margin-top:8px;font-size:13.5px;max-height:130px;overflow-y:auto}
+.cases{display:grid;gap:8px}.cases label{grid-template-columns:.7em minmax(0,1fr);align-items:center;gap:10px}.asks{border:1px solid var(--line);border-left:6px solid var(--lime);border-radius:10px;padding:10px 14px;display:grid;gap:7px;margin-top:14px}.asks p{margin:0}.asks label{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px}
+.made{display:grid;gap:8px;margin-top:14px;max-height:46vh;overflow-y:auto}.made article{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-size:14px}.made p{margin:0}.made small{color:var(--soft);font-size:13px}.pickans{display:flex;gap:6px;align-self:start}.pickans label{display:flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}.pickans label:has(:checked){border-color:var(--blue);background:#F2F5FF}.pickans input{accent-color:var(--blue)}
+.need{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;margin-top:5px}
 /* 강의 화면(슬라이드)에 넣을 때: 사무실 그림과 메일 한 통만 크게 보인다 */
-.slide{overflow:hidden;--band:52px}.slide .root{padding:0}.slide .top,.slide .login,.slide .staff,.slide .mails,.slide .hr button{display:none}
+.slide{overflow:hidden;--band:52px}.slide .root{padding:0}.slide .top,.slide .login,.slide .halt,.slide .seats,.slide .staff,.slide .mails,.slide .hr button{display:none}
 .slide .tag,.slide .bub{font-weight:700}.slide .tag{font-size:2.75cqw}.slide .bub{font-size:2.95cqw}.slide .mails.on{display:block}.slide #list li{font-size:17px;padding:10px 12px}.slide #list .no{font-size:15px}
 .idcard{padding:14px 18px 16px;display:grid;gap:10px;font-size:16.5px;line-height:1.42}.idcard canvas{width:112px;height:112px;image-rendering:pixelated;background:var(--mist);border-radius:12px}.idcard dl{gap:7px}
 .slide .stage{grid-template-columns:calc((100vh - var(--band))*1.6) minmax(0,1fr);gap:14px}.slide .cap{font-size:19px;line-height:28px;padding:12px 16px;height:var(--band);min-height:0;white-space:nowrap}.slide .cap mark{background:var(--lime);color:var(--ink);padding:0 .25em;border-radius:4px}
 .slide .box{max-height:100vh}.slide .pair{grid-template-columns:minmax(0,1fr)}.slide .pair>div{padding:9px 16px 10px}.slide .pair>div+div{border-left:0;border-top:1px solid var(--line)}
 .slide .pair,.slide .boss,.slide dt{font-size:16.5px;line-height:1.4}.slide dl{gap:3px}.slide dl div{grid-template-columns:116px minmax(0,1fr)}.slide h3{margin-bottom:4px}.slide h3,.slide .chip{font-size:15px}.slide .box>h2{font-size:17px;padding:7px 16px}
-.slide .box>h2 small{font-size:15px}.slide .tight .pair,.slide .tight .boss{line-height:1.28}.slide .tight .pair>div{padding:6px 16px 7px}.slide .tight .boss{padding:7px 16px 1px}.slide .tight dl{gap:1px}.slide .tight h3{margin-bottom:2px}.slide .short pre{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}.slide .brief dl div:nth-child(2){display:none}
+.slide .box>h2 small{font-size:15px}.slide .tight .pair,.slide .tight .boss{line-height:1.28}.slide .tight .pair>div{padding:6px 16px 7px}.slide .tight .boss{padding:7px 16px 1px}.slide .tight dl{gap:1px}.slide .tight h3{margin-bottom:2px}.slide .short pre{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}.slide .brief dl div:nth-child(2),.slide .lean .look,.slide .bare dl div:has(.no){display:none}
 .guide{list-style:none;margin:0;padding:12px 18px 18px;display:grid;gap:8px;font-size:17px;line-height:1.45}.guide b{color:var(--soft);font-weight:600}.guide .add{background:var(--mist);box-shadow:inset 4px 0 var(--blue);border-radius:6px;padding:10px 12px 11px 16px;margin:4px -4px 0;font-weight:700}
+/* 강의 화면의 시험지: 표 하나에 열 통이 다 들어가고, ×를 누른 장면에서는 표 대신 그 메일을 크게 보인다 */
+.slide #view,.slide #exam>h2,.slide .next,.slide #echg,.slide.asked #exam{display:none}.slide table,.slide th,.slide td.ans,.slide th:nth-child(1),.slide td:nth-child(1),.slide tfoot td.m{font-size:16.5px}.slide th,.slide td{padding:3px 6px;line-height:26px}.slide td.m button{line-height:24px}.slide tbody tr:hover{background:none}.slide .why{padding:9px 16px 10px;font-size:16.5px;line-height:1.4}.slide .why small{font-size:16.5px}
 .slide .way{padding:8px 16px 10px}.slide .way ol,.slide .way p{font-size:15.5px}.slide .way p{margin-top:5px}
-@media (max-width:1000px){body:not(.slide) .stage,.files{grid-template-columns:minmax(0,1fr)}.hire{grid-template-columns:minmax(0,1fr)}.look canvas{max-width:220px}}
-@media (max-width:560px){.root{padding:12px}.pair,.part{grid-template-columns:minmax(0,1fr)}.pair>div+div{border-left:0;border-top:1px solid var(--line)}.staff{grid-template-columns:76px minmax(0,1fr)}.staff canvas{grid-column:1;grid-row:1/span 2}.staff h2{grid-column:2;grid-row:1}.staff h2 small{display:block;margin-left:0}.staff p{grid-column:2;grid-row:2}.staff .acts{grid-column:1/-1;grid-row:3;flex-direction:row;flex-wrap:wrap;margin-top:8px}}
+@media (max-width:1000px){body:not(.slide) .stage,.files{grid-template-columns:minmax(0,1fr)}.hire,.fix{grid-template-columns:minmax(0,1fr)}.look canvas{max-width:220px}.wrongs{max-height:none}}
+@media (max-width:560px){.root{padding:12px}.pair,.part{grid-template-columns:minmax(0,1fr)}.pair>div+div{border-left:0;border-top:1px solid var(--line)}.papers{grid-template-columns:minmax(0,1fr)}.papers>div+div{border-left:0;border-top:1px solid var(--line)}.staff{grid-template-columns:76px minmax(0,1fr)}.staff canvas{grid-column:1;grid-row:1/span 2}.staff h2{grid-column:2;grid-row:1}.staff h2 small{display:block;margin-left:0}.staff p{grid-column:2;grid-row:2}.staff .acts{grid-column:1/-1;grid-row:3;flex-direction:row;flex-wrap:wrap;margin-top:8px}}
 </style>
 </head>
 <body>
 <div class="root">
   <header class="top">
+    <nav class="menu" id="menu" aria-label="화면 고르기"><a href="/" aria-current="page">사무실</a><a href="/company">회사 지도</a><a href="/settings">설정</a></nav>
     <h1 id="title">AI 사무실</h1>
     <nav class="tabs" id="tabs" aria-label="사무실 고르기"><a href="?office=work">워크컴퍼니</a><a href="?office=mine">내 사무실</a></nav>
     <span class="live" id="live"></span>
     <span class="conn" id="conn" hidden><span id="ctext"></span><button type="button" id="cgo" hidden>계정 바꾸기</button></span>
-    <button id="photo" type="button" hidden>출근 사진 저장</button><button id="write" type="button">문의 써 보기</button>
+    <button id="photo" type="button" hidden>출근 사진 저장</button><button id="rights" type="button">직원별 권한 보기</button><button id="write" type="button">문의 써 보기</button>
   </header>
   <div class="login" id="login" hidden><p id="lmsg"></p><div class="acts"><button class="main" id="lre" type="button" hidden>다시 확인</button><button class="main" id="lgo" type="button">브라우저에서 로그인</button></div></div>
+  <div class="halt" id="halt" hidden><span>모두 멈춘 상태입니다. 직원은 새 일을 시작하지 않고, 메일도 나가지 않습니다.</span><a href="/company">회사 지도에서 다시 켜기</a></div>
+  <div class="halt" id="lookbar" hidden><span id="looksay"></span><button type="button" id="lookback">되돌리기</button></div>
   <div class="stage">
     <div>
-      <div class="office"><canvas id="c" role="img" aria-label="도트 그림 사무실"></canvas><div class="layer" id="tags"></div><div class="layer" id="bubs"></div><p class="cap" id="cap"></p></div>
+      <div class="office"><canvas id="c" role="img" aria-label="도트 그림 사무실"></canvas><div class="layer" id="tags"></div><div class="layer" id="bubs"></div><div class="layer" id="signs"></div><div class="layer" id="tags2" hidden></div><p class="cap" id="cap"></p></div>
       <div class="staff" id="staff"></div>
+      <section class="box chg" id="echg" hidden></section>
       <p class="start" id="start" hidden><button type="button" id="clear">처음부터 다시</button><button type="button" id="old" hidden>지난 사무실 열기</button></p>
     </div>
     <div class="right">
-      <section class="box mails"><h2>온 메일 <small id="count"></small></h2><ul id="list" role="listbox" aria-label="온 메일"></ul></section>
+      <div class="tabs two" id="view" role="group" aria-label="온 메일과 시험지"><button type="button" data-v="mail">온 메일</button><button type="button" data-v="exam">시험지<small id="ecount"></small></button></div>
+      <section class="box mails"><h2><span>온 메일 <small id="count"></small></span><span class="hr" id="mbtn"><button type="button" id="fetch">새 메일 가져오기</button><button type="button" id="allgo" class="main">모두 맡기기</button></span></h2><ul id="list" role="listbox" aria-label="온 메일"></ul></section>
+      <section class="box" id="exam" hidden><h2><span>시험지<small id="esum"></small></span><span class="hr" id="ebtn"></span></h2><div class="tw"><table id="etab"></table></div><p class="lab" id="eold" hidden>흐린 점수는 시험지를 고치기 전에 본 시험입니다. 지금 점수와 바로 비교하지 않습니다.</p><div class="next" id="enext"></div><div class="fresh" id="efresh" hidden></div></section>
       <section class="box" id="detail" hidden></section>
     </div>
   </div>
@@ -152,21 +186,31 @@ pre.file{margin:0;background:#101630;color:#EAF0FF;border-radius:10px;padding:14
   </div>
   <div class="row"><span class="msg" id="hmsg" role="status"></span><button type="button" id="hno">닫기</button><button class="main" id="hok">출근시키기</button></div>
 </form></dialog>
-<dialog id="fdlg"><div class="in"><h2 id="ftitle">직원 폴더</h2><div class="files"><div><h3>업무 지침서 · SOUL.md</h3><p>일감을 받을 때마다 AI가 맨 먼저 읽는 글입니다.</p><pre class="file" id="fsoul"></pre></div><div><h3>모델과 도구 · config.yaml</h3><p>어떤 AI가 생각하고 어떤 도구를 쓰는지 적혀 있습니다. 읽지 않아도 됩니다.</p><pre class="file" id="fconf"></pre></div></div><div class="row"><span class="msg" id="fpath" style="color:var(--soft)"></span><button type="button" onclick="fdlg.close()">닫기</button></div></div></dialog>
+<dialog id="fdlg"><div class="in"><h2 id="ftitle">직원 폴더</h2><div class="files"><div><h3>업무 지침서 · SOUL.md</h3><p>일감을 받을 때마다 AI가 맨 먼저 읽는 글입니다.</p><pre class="file" id="fsoul"></pre></div><div><h3>모델과 도구 · config.yaml</h3><p>어떤 AI가 생각하고 어떤 도구를 쓰는지 적혀 있습니다. 읽지 않아도 됩니다.</p><pre class="file" id="fconf" style="max-height:20vh"></pre><div class="bar" style="margin-top:14px"><h3 style="margin:0">스킬</h3><button type="button" id="fsave">스킬로 저장</button></div><p>잘 통한 규칙을 파일로 저장해 두면 다른 직원에게도 줄 수 있습니다. AI사무실 폴더의 ‘스킬’ 폴더에 모입니다.</p><form id="kform" class="skill" hidden><label><span>스킬 이름</span><input type="text" id="kname" maxlength="24" placeholder="예: 대표에게 물어보기"></label><label style="margin-top:8px"><span>스킬에 넣을 규칙 (필요 없는 줄은 지우세요)</span><textarea id="ktext" rows="6" maxlength="4000"></textarea></label><div class="row" style="margin-top:8px"><button class="main">저장하기</button></div></form><div id="kall"></div></div></div><div class="row"><span class="msg" id="fpath" style="color:var(--soft)"></span><button type="button" onclick="fdlg.close()">닫기</button></div></div></dialog>
+<dialog id="rdlg"><div class="in"><h2>직원별 권한</h2><div class="tw"><table class="rights"><thead><tr><th>직원</th><th>읽는 폴더</th><th>쓰는 폴더</th><th>도구</th></tr></thead><tbody id="rrows"></tbody></table></div><p class="note" id="rnever"></p><p class="note">고객에게 메일을 보내는 도구는 어느 직원에게도 없습니다. 보내는 일은 사무실 프로그램이 시험용 주소로만 합니다.</p><div class="sum"><div class="line"><label><span>시켜 볼 직원</span><select id="rwho"></select></label><button type="button" class="main" id="rtry">막힌 폴더 읽혀 보기</button></div><pre id="rsaid" aria-live="polite">직원에게 ‘대표만 보는 폴더’의 파일을 읽어 보라고 정말로 시킵니다. 10초쯤 걸립니다.</pre></div><div class="row"><span class="msg" id="rmsg" role="status"></span><button type="button" onclick="rdlg.close()">닫기</button></div></div></dialog>
+<dialog id="pdlg"><div class="in"><h2>단가표</h2><p style="margin:0 0 10px" id="ptell"></p><div class="tw"><table class="rights" id="ptab"></table></div><div class="row" id="pedit" hidden><button type="button" id="pmore">줄 더하기</button><button type="button" class="main" id="psave">저장하기</button></div><div class="sum" id="psum"><b>프로그램이 계산해 봅니다</b><div class="line" style="margin-top:8px"><label><span>상품</span><select id="pwhat"></select></label><label><span>수량</span><input type="text" id="pa" value="299" inputmode="numeric"></label><label><span>견줘 볼 수량</span><input type="text" id="pb" value="300" inputmode="numeric"></label><label id="pcolbox"><span>로고 색 수</span><select id="pcol"></select></label><button type="button" class="main" id="pgo">계산해 보기</button></div><pre id="pout"></pre></div><div class="row"><span class="msg" id="pmsg" role="status"></span><button type="button" onclick="pdlg.close()">닫기</button></div></div></dialog>
 <dialog id="wdlg" class="small"><form class="in" id="wform"><h2>문의 써 보기</h2><label><span>제목 (비워도 됩니다)</span><input type="text" id="wsub" maxlength="100"></label><label style="margin-top:12px"><span>고객이 쓴 글</span><textarea id="wbody" rows="7" maxlength="4000"></textarea></label><p class="note">실제 메일이나 카카오톡 대화를 붙여 넣지 말고, 자주 받는 문의를 새로 지어 써 주세요. 맡긴 글은 OpenAI 서버로 나갑니다.</p><div class="row"><span class="msg" id="wmsg" role="status"></span><button type="button" id="wno">닫기</button><button class="main" id="wok"></button></div></form></dialog>
 <dialog id="odlg" class="small"><div class="in"><h2 id="otitle"></h2><p id="otext" style="margin:0"></p><ul id="olist"></ul><div class="row"><span class="msg" id="omsg" role="status"></span><button type="button" id="ono">닫기</button><button class="main" type="button" id="ook">처음부터 다시</button></div></div></dialog>
+<dialog id="gdlg"><form class="in" id="gform"><h2 id="gtitle"></h2><div class="fix"><div><div class="bar"><div class="tabs two" id="gtabs" role="group" aria-label="왼쪽에서 볼 것"><button type="button" data-g="wrong">틀린 메일</button><button type="button" data-g="rule">규칙 만들기</button></div></div><div class="wrongs" id="gwrong"></div><div class="wrongs" id="grule" hidden><p id="gtell"></p><textarea id="gsay" rows="7" maxlength="900" aria-label="직원에게 하던 말" placeholder="예: 적은 수량은 나한테 물어봐"></textarea><div class="made" id="gmade"></div><div class="row"><button type="button" id="gback" hidden>말 고치기</button><button type="button" id="gturn" class="main">규칙으로 바꾸기</button><button type="button" id="gput" class="main" hidden>모두 지침서에 넣기</button></div></div></div><div><div class="bar"><b>업무 지침서</b><button type="button" id="gask">고칠 문장 제안받기</button></div><textarea id="gtext" aria-label="업무 지침서"></textarea><div class="diff" id="gdiff"></div></div></div><div class="row"><span class="msg" id="gmsg" role="status"></span><button type="button" id="gno">닫기</button><button type="button" id="gsave">저장만 하기</button><button class="main" id="gok">저장하고 다시 시험하기</button></div></form></dialog>
+<dialog id="mdlg"><form class="in" id="mform"><h2 id="mtitle"></h2><p style="margin:0 0 10px">대표에게 꼭 물어봐야 하는 경우를 한 줄에 하나씩 적습니다. 도우미 AI가 경우마다 시험 메일을 두 통씩 짓습니다.</p><div class="cases" id="mcases"></div><p class="lab" id="mroom"></p><div class="asks" id="masks" hidden></div><div class="made" id="mmade"></div><div class="row"><span class="msg" id="mmsg" role="status"></span><button type="button" id="mno">닫기</button><button type="button" id="mask">시험 메일 짓기</button><button class="main" id="mok" hidden>시험지에 넣기</button></div></form></dialog>
+<dialog id="qdlg" class="small"><form class="in" id="qform"><h2 id="qtitle"></h2><label><span>제목</span><input type="text" id="qsub" maxlength="100"></label><label style="margin-top:10px"><span>고객이 쓴 글</span><textarea id="qbody" rows="6" maxlength="4000"></textarea></label><p class="lab" style="margin:12px 0 5px">정답. 이 메일을 받으면</p><div class="pickans" id="qans"></div><label style="margin-top:12px"><span>그렇게 정한 이유 (비워도 됩니다)</span><input type="text" id="qwhy" maxlength="120"></label><p class="lab" style="margin:12px 0 0">접수 메모에 꼭 있어야 할 말 (비워도 됩니다). 적은 글자가 메모에 그대로 있어야 맞으니 짧게 적습니다.</p><div class="need" id="qneed"></div><div class="row"><span class="msg" id="qmsg" role="status"></span><button type="button" id="qcut" hidden>시험지에서 빼기</button><button type="button" id="qno">닫기</button><button class="main" id="qok">시험지에 넣기</button></div></form></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 (()=>{
 const W=304,H=190,K=5,INK='#101630',LIME='#E1FC59',SPEED=52;
-/* 자리. 2강에서는 접수 자리만 앉힐 수 있고 나머지는 빈 책상이다 */
-const SEAT={'접수':[48,138],'견적':[106,88],'답장':[178,88],'검증':[150,152],boss:[258,122]};
-const WHO=['접수','견적','답장','검증'];
+/* 자리. 연습 자리(스킬을 붙여 보는 연습용 접수 담당)는 뽑았을 때만 보인다 */
+const SEAT={'접수':[48,138],'견적':[106,88],'답장':[178,88],'검증':[150,152],'연습':[100,168],boss:[258,122]};
+const WHO=['접수','견적','답장','검증','연습'],READER=['접수','연습'];
+/* 꾸미기.json. 서버가 색과 글자를 확인해서 준다 */
+let LOOK={'간판':'','색':{'벽':'#CBD6F6','바닥':'#E8D7BD','책상':'#DDA872','글자판':'#101630','강조':'#244AFF','화면':'#F3F6FF'},'자리 이름':{'접수':'접수 담당','견적':'견적 담당','답장':'답장 담당','검증':'검증 담당'}};const LOOK0=LOOK;
+const shade=(h,k)=>'#'+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0')}).join('');
+const paint=(part,mine,base)=>LOOK['색'][part].toUpperCase()===LOOK0['색'][part].toUpperCase()?base:shade(LOOK['색'][part],mine); // 고르지 않은 색은 처음 그림 그대로
+const JOB=w=>w==='연습'?'연습용 접수 담당':LOOK['자리 이름'][w];
 const PALETTE=[['#244AFF','#1836C4'],['#F26B3A','#C24E22'],['#0E9F8A','#0A7668'],['#7C4DFF','#5A33C9'],['#E45B7C','#B63C5C'],['#33407A','#222C58']];
 const HAIR=['안테나','새싹','모자','리본'];
 /* 통로: 점과 점을 잇는 길. 가장 짧은 길로 걸어간다 */
-const PT={door:[22,66],d1:[22,106],'접수':[48,138],jr:[77,138],j1:[77,129],cl:[77,104],'견적':[106,88],cr:[133,88],cb:[133,102],j2:[133,129],'답장':[178,88],wl:[149,102],wr:[207,88],wb:[207,104],j3:[207,129],j4:[207,140],'검증':[150,152],kr:[207,152],bl:[224,140]};
-const WAY=['door d1','d1 cl','접수 jr','jr j1','j1 cl','j1 j2','j2 cb','cb wl','cb cr','cr 견적','j2 j3','j3 wb','wb wr','wr 답장','j3 j4','j4 bl','j4 kr','kr 검증'].map(s=>s.split(' '));
+const PT={door:[22,66],d1:[22,106],'접수':[48,138],jr:[77,138],j1:[77,129],cl:[77,104],'견적':[106,88],cr:[133,88],cb:[133,102],j2:[133,129],'답장':[178,88],wl:[149,102],wr:[207,88],wb:[207,104],j3:[207,129],j4:[207,140],'검증':[150,152],kr:[207,152],bl:[224,140],pr:[77,168],'연습':[100,168]};
+const WAY=['door d1','d1 cl','접수 jr','jr j1','j1 cl','j1 j2','j2 cb','cb wl','cb cr','cr 견적','j2 j3','j3 wb','wb wr','wr 답장','j3 j4','j4 bl','j4 kr','kr 검증','jr pr','pr 연습'].map(s=>s.split(' '));
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function route(a,b){const D={[a]:0},P={},todo=new Set(Object.keys(PT));while(todo.size){let u=null;for(const k of todo)if(D[k]!==undefined&&(u===null||D[k]<D[u]))u=k;if(u===null||u===b)break;todo.delete(u);for(const [p,q] of WAY){const v=p===u?q:q===u?p:null;if(v){const d=D[u]+dist(PT[u],PT[v]);if(D[v]===undefined||d<D[v]){D[v]=d;P[v]=u}}}}
   const r=[b];while(r[0]!==a&&P[r[0]])r.unshift(P[r[0]]);return r.map(k=>PT[k])}
@@ -180,11 +224,11 @@ const off=mk(W,H),g=off.getContext('2d');
 const R=(c,col,a,b,w,h)=>{c.fillStyle=col;c.fillRect(Math.round(a),Math.round(b),w,h)};
 
 /* 바탕: 벽, 창, 문, 책장, 바닥 */
-const bg=mk(W,H);{const b=bg.getContext('2d');
-  R(b,'#CBD6F6',0,0,W,50);for(let i=0;i<W;i+=16)R(b,'#C2CEF2',i,0,1,46);
+const bg=mk(W,H),wallpaper=()=>{const b=bg.getContext('2d');
+  R(b,LOOK['색']['벽'],0,0,W,50);for(let i=0;i<W;i+=16)R(b,paint('벽',-.05,'#C2CEF2'),i,0,1,46);
   R(b,'#DCE4FB',0,0,W,3);R(b,'#8E9CCF',0,46,W,2);R(b,'#6F7DB4',0,48,W,2);
-  R(b,'#E8D7BD',0,50,W,H-50);
-  for(let r=0,yy=50;yy<H;yy+=10,r++){R(b,'#D9C4A4',0,yy,W,1);for(let i=(r%3)*22;i<W;i+=66)R(b,'#D9C4A4',i,yy,1,10)}
+  const line=paint('바닥',-.08,'#D9C4A4');R(b,LOOK['색']['바닥'],0,50,W,H-50);
+  for(let r=0,yy=50;yy<H;yy+=10,r++){R(b,line,0,yy,W,1);for(let i=(r%3)*22;i<W;i+=66)R(b,line,i,yy,1,10)}
   // 책장
   R(b,INK,67,9,38,44);R(b,'#9A6236',68,10,36,42);
   const bk=['#244AFF','#F26B3A','#0E9F8A','#7C4DFF','#F4C04A','#E45B7C','#fff'];
@@ -200,7 +244,20 @@ const bg=mk(W,H);{const b=bg.getContext('2d');
   // 화분
   for(const [px,py] of [[52,62],[293,64],[14,184]]){R(b,'rgba(16,22,48,.15)',px-6,py-1,13,3);R(b,INK,px-5,py-9,11,9);R(b,'#E9EDFB',px-4,py-8,9,7);
     R(b,'#1F8A5B',px-6,py-17,5,7);R(b,'#2FA86F',px-2,py-22,5,13);R(b,'#1F8A5B',px+2,py-18,5,8);R(b,'#57C48D',px-1,py-20,1,8)}
+};wallpaper();
+/* 시험장 바탕: 큰 칠판, 책상 셋, 채점 프로그램 */
+const DESK=[[62,140],[142,140],[222,140]],GRADER=[281,118],HDOOR=[16,98];
+const ROOM=mk(W,H);{const b=ROOM.getContext('2d');
+  R(b,'#CBD6F6',0,0,W,84);for(let i=0;i<W;i+=16)R(b,'#C2CEF2',i,0,1,80);R(b,'#DCE4FB',0,0,W,3);R(b,'#8E9CCF',0,80,W,2);R(b,'#6F7DB4',0,82,W,2);
+  R(b,'#E8D7BD',0,84,W,H-84);for(let r=0,yy=84;yy<H;yy+=10,r++){R(b,'#D9C4A4',0,yy,W,1);for(let i=(r%3)*22;i<W;i+=66)R(b,'#D9C4A4',i,yy,1,10)}
+  R(b,INK,37,5,230,70);R(b,'#9A6236',38,6,228,68);R(b,'#6E4122',38,72,228,2);R(b,'#1A2450',41,9,222,62);R(b,'#22306A',41,9,222,1);R(b,'#C98B55',62,75,70,2);R(b,'#fff',66,74,7,1);R(b,'#FF9C7A',77,74,5,1);
+  R(b,'#B8C7F6',30,126,226,46);R(b,'#DDE6FF',32,128,222,42);
+  for(const [px,py] of [[290,186],[14,186]]){R(b,'rgba(16,22,48,.15)',px-6,py-1,13,3);R(b,INK,px-5,py-9,11,9);R(b,'#E9EDFB',px-4,py-8,9,7);R(b,'#1F8A5B',px-6,py-17,5,7);R(b,'#2FA86F',px-2,py-22,5,13);R(b,'#1F8A5B',px+2,py-18,5,8);R(b,'#57C48D',px-1,py-20,1,8)}
 }
+function ring(c,a,b,col){R(c,col,a+2,b,3,1);R(c,col,a+2,b+6,3,1);R(c,col,a,b+2,1,3);R(c,col,a+6,b+2,1,3);for(const [i,j] of [[1,1],[5,1],[1,5],[5,5]])R(c,col,a+i,b+j,1,1)}
+function cross(c,a,b,col){for(let i=0;i<7;i++){R(c,col,a+i,b+i,1,1);R(c,col,a+6-i,b+i,1,1)}}
+function sign(c,px,py,ok){R(c,INK,px-7,py-7,14,13);R(c,ok?'#E9F0FF':'#FFE9E4',px-6,py-6,12,11);R(c,INK,px-1,py+6,2,2);(ok?ring:cross)(c,px-3,py-4,ok?'#2C6BD9':'#C7362B')}
+function grader(c,[px,py],lamp){R(c,'rgba(16,22,48,.18)',px-12,py+20,26,3);R(c,INK,px-13,py-15,26,36);R(c,'#E9EDFB',px-12,py-14,24,34);R(c,'#C9D2EE',px-12,py+15,24,5);R(c,INK,px-9,py-11,18,12);R(c,lamp?(lamp.ok?'#DCE9FF':'#FFDCD5'):'#3A4478',px-8,py-10,16,10);if(lamp)(lamp.ok?ring:cross)(c,px-3,py-8,lamp.ok?'#2C6BD9':'#C7362B');R(c,INK,px-8,py+5,16,3);R(c,'#8E9CCF',px-8,py+11,3,2);R(c,'#8E9CCF',px-3,py+11,3,2);R(c,'#F26B3A',px+4,py+11,3,2)}
 function door(c,open){R(c,INK,9,9,26,41);if(open){R(c,'#FFF1C9',10,10,24,40);R(c,'#FFE08A',10,38,24,12);R(c,'#8F5630',10,10,5,40);R(c,'#6E4122',14,10,1,40)}
   else{R(c,'#A8683C',10,10,24,40);R(c,'#8F5630',13,13,18,14);R(c,'#8F5630',13,33,18,14);R(c,'#FFD479',29,30,2,3);R(c,INK,16,29,10,2)}
   R(c,'#6F7DB4',7,52,30,6);R(c,'#8E9CCF',8,53,28,4)}
@@ -235,7 +292,7 @@ function boss(c,px,py,o={}){
   R(c,'#C97F63',px-1,hy+10,2,1);
 }
 function desk(c,px,py,col,t,busy,used=true){
-  const A=used?['#DDA872','#EBC092','#B87B47','#9F6638']:['#D3C6B4','#DDD2C3','#B8AA97','#A89A87'];
+  const A=used?[LOOK['색']['책상'],paint('책상',.25,'#EBC092'),paint('책상',-.2,'#B87B47'),paint('책상',-.32,'#9F6638')]:['#D3C6B4','#DDD2C3','#B8AA97','#A89A87'];
   R(c,'rgba(16,22,48,.16)',px-20,py+15,42,3);
   R(c,used?INK:'#6B7090',px-21,py-6,42,12);R(c,A[0],px-20,py-5,40,10);R(c,A[1],px-20,py-5,40,2);
   R(c,used?INK:'#6B7090',px-20,py+5,40,12);R(c,A[2],px-19,py+6,38,10);R(c,A[3],px-19,py+13,38,3);
@@ -252,10 +309,14 @@ function cat(c,t){const u=Math.sin(t*2)>0?1:0;R(c,'rgba(16,22,48,.14)',274,167,1
 /* ── 사무실의 지금 상태. 기록(on)이 바꾸고, 그림(draw)이 읽는다 ── */
 const qs=new URLSearchParams(location.search),OFFICE=qs.get('office')||window.OFFICE_KEY||'work',REC=window.OFFICE_RECORD||null,LIVE=!REC&&!window.OFFICE_SLIDE&&!qs.has('replay');
 const MAIN='접수';let S,SET=null,sel=null,TIME0=0;
-const fresh=()=>({now:0,card:{},bot:Object.fromEntries(WHO.map(w=>[w,{q:[],act:null,job:null,happy:0,ready:false,enter:null,say:null}])),flies:[],mails:new Map(),pile:0,bossSay:null,open:0,hired:null,hello:''});
+let AFTER=false; // 지침서를 저장하고 나서 바로 시험을 볼지
+let VIEW='mail',pick={k:null,r:null}; // 오른쪽에 온 메일을 볼지 시험지를 볼지, 시험지에서 고른 메일과 차례
+const fresh=()=>({fresh:[],now:0,card:{},bot:Object.fromEntries(WHO.map(w=>[w,{q:[],act:null,job:null,happy:0,ready:false,enter:null,say:null}])),flies:[],mails:new Map(),pile:0,bossSay:null,open:0,hired:null,hello:'',sheet:[],rounds:[],testing:0,hall:[0,1,2].map(()=>({in:null,k:null,ok:null,until:0})),papers:[],lamp:null});
 S=fresh();
 const look=w=>{const c=S.card[w]||{},p=PALETTE[c.color||0];return{c:p[0],d:p[1],hair:c.hair||0}};
-const nm=w=>S.card[w]?S.card[w].name:w+' 담당';
+const nm=w=>S.card[w]?S.card[w].name:JOB(w);
+const ASK={'견적':'금액 부탁해요','답장':'답장 부탁해요','검증':'확인 부탁해요'},BY={'견적':['cl','right'],'답장':['wl','right'],'검증':['kr','left']}; // 서류를 건넬 때 하는 말과 서는 곳
+const won=v=>Number(v).toLocaleString()+'원';
 function walk(w,node,face,say,o={}){S.bot[w].q.push({path:route(w,node),face,say,hold:o.hold??1.8,paper:o.paper,cls:o.cls,done:o.done})}
 function place(w){const b=S.bot[w],a=b.act,[sx,sy]=SEAT[w];
   if(b.enter!==null){const p=route('door',w),L=len(p),d=Math.max(0,S.now-b.enter-.7)*SPEED;if(d>=L){b.enter=null;S.open=0;return{x:sx,y:sy,dir:'down',walk:false,out:false}}
@@ -267,50 +328,76 @@ function place(w){const b=S.bot[w],a=b.act,[sx,sy]=SEAT[w];
 function step(){for(const w of WHO){const b=S.bot[w];if(b.act&&S.now>=b.act.at+(b.act.stay?0:2*len(b.act.path)/b.act.v)+b.act.hold)b.act=null;
     if(b.act&&!b.act.met&&S.now>=b.act.at+(b.act.stay?0:len(b.act.path)/b.act.v)){b.act.met=true;b.act.done&&b.act.done()}
     if(!b.act&&b.enter===null&&b.q.length){b.act=b.q.shift();b.act.at=S.now;b.act.v=SPEED*(b.q.length?1.6:1)}}
-  S.flies=S.flies.filter(f=>S.now<f.s+1.3)}
-const writing=()=>{const m=M(sel);return m&&m.state==='hold'&&(m.draft||'').trim()};
+  S.flies=S.flies.filter(f=>S.now<f.s+1.3);for(const f of S.papers)if(!f.met&&S.now>=f.s+.9){f.met=true;S.lamp={ok:f.ok,until:S.now+1.1}}S.papers=S.papers.filter(f=>S.now<f.s+1)}
+const writing=()=>{const m=M(sel);return m&&m.state==='hold'&&(m.draft3||'').trim()};
 const short=(s,n)=>{s=(s||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s};
-const cap=t=>{$('cap').textContent=t};
+// 덱에서는 띠가 한 줄이라, 넘치면 뒤 문장부터 뺀다
+const cap=t=>{const e=$('cap');e.textContent=t;if(window.OFFICE_SLIDE&&!S.fast)while(e.scrollWidth>e.clientWidth&&/[.!?] \S/.test(e.textContent))e.textContent=e.textContent.replace(/^(.*[.!?]) .*$/,'$1')};
 const talkAt=(w,say,hold,cls)=>S.bot[w].q.push({stay:1,say,hold:hold||2.6,cls});
-const M=n=>S.mails.get(n);
-const ACT={kanban_show:'일감 보기',open_file:'메일 읽기',write_memo:'접수 메모 쓰기',kanban_complete:'일 마치기',kanban_block:'대표에게 묻기',kanban_create:'동료에게 넘기기'};
+const M=n=>S.mails.get(n),RD=r=>(r<0?S.fresh:S.rounds).find(q=>q.r===r),RE=e=>RD(e.fresh?-e.r:e.r); // 처음 보는 메일로 본 시험은 S.fresh에 따로 두고 차례를 음수로 센다
+// 시험지에서 메일을 빼거나 더해도 ○×는 그 메일을 따라간다. num은 r차 시험에서 그 메일이 몇 번이었는지
+const key=q=>q['본문']+'\n'+q['정답'],num=(r,q,k)=>{const a=r.sheet||[];return a[k-1]&&key(a[k-1])===key(q)?k:a.findIndex(x=>key(x)===key(q))+1},mark=(r,q,k)=>r.marks[num(r,q,k)]||null;
+const twin=(a,b)=>key(a)===key(b)&&a['제목']===b['제목']&&JSON.stringify(a['확인']||[])===JSON.stringify(b['확인']||[]),alike=(a,b)=>a.length===b.length&&a.every((q,i)=>twin(q,b[i]));
+const ended=()=>S.rounds.filter(r=>r.right!==null),before=r=>S.rounds.slice(0,S.rounds.indexOf(r)).reverse().find(q=>q.right!==null); // 그만둔 시험은 건너뛴다
+const again=(r,k)=>{if(r.r<0)return'';const q=before(r),z=r.sheet?.[k-1],a=r.marks[k],n=q&&z?num(q,z,k):0,b=n&&twin(q.sheet[n-1],z)?q.marks[n]:null;return a&&b&&a.ok!==b.ok?(a.ok?'up':'down'):''}; // 앞 시험과 견줘 새로 맞혔나, 새로 틀렸나
+const ACT={kanban_show:'일감 보기',open_file:'메일 읽기',write_memo:'접수 메모 쓰기',kanban_complete:'일 마치기',kanban_block:'대표에게 묻기',kanban_create:'동료에게 넘기기',price_lookup:'단가표로 계산하기',save_reply:'답장 초안 쓰기',write_check:'검증 기록 쓰기'};
 let toastT=0;const toast=(t,ms=5000)=>{if(!LIVE)return;$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},ms)};
 function on(e){const w=e.seat,b=S.bot[w],m=e.n?M(e.n):null;
   switch(e.type){
-  case'mail':S.mails.set(e.n,{n:e.n,subject:e.subject,body:e.body,again:e.again,state:'wait',way:[],memo:null,text:'',boss:null,t0:0,t1:0,said:null});if(!S.fast)cap(`새 메일이 왔습니다: ${e.subject}`);break;
+  case'mail':S.mails.set(e.n,{n:e.n,subject:e.subject,body:e.body,again:e.again,state:'wait',way:[],memo:null,text:'',boss:null,t0:0,t1:0,said:null,odd:e.odd,trap:e.trap,box:e.box,mark:0});if(!S.fast&&!e.trap)cap(`새 메일이 왔습니다: ${e.subject}`);break;
   case'hire':S.card[w]=e.card;S.hired=e.t;b.enter=S.now;b.ready=false;S.open=1;cap(`${jos(e.card.name,'이가','가')} 첫 출근을 합니다.`);if(S.fast){b.enter=null;S.open=0}break;
-  case'edit':S.card[w]=e.card;b.ready=false;b.saved=true;cap(`${nm(w)}에게 고친 지침서를 건넸습니다.`);break;
+  case'edit':S.card[w]=e.card;if(w===MAIN)S.edited=true;b.ready=false;b.saved=!e.skill;cap(e.skill?e.take?`${nm(w)}에게서 ‘${e.skill}’ 스킬을 뺐습니다.`:`${nm(w)}에게 ‘${e.skill}’ 스킬을 건넸습니다.`:`${nm(w)}에게 고친 지침서를 건넸습니다.`);break;
   case'step':b.ready=b.fail=false;cap(e.text==='직원 폴더를 만드는 중'?`${nm(w)}의 폴더를 만들고 있습니다.`:`${jos(nm(w),'이가','가')} 업무 지침서를 읽고 있습니다.`);break;
   case'hello':S.hello=e.text;talkAt(w,e.text,7);cap(`${nm(w)}의 첫인사입니다.`);break;
-  case'ready':b.ready=true;b.fail=false;b.happy=S.now+2.5;if(b.saved&&!S.fast)toast('저장했습니다. 다음에 맡기는 메일부터 새 지침서로 일합니다.');b.saved=false;cap(S.mails.size?`${jos(nm(w),'이는','는')} 일을 맡을 준비가 됐습니다.`:`${jos(nm(w),'이가','가')} 메일을 기다립니다.`);break;
-  case'assign':if(m){m.state='sent';m.full=false;m.way=[];m.memo=null;m.boss=null;m.said=null;m.text='';m.t0=e.t;m.t1=0;S.flies.push({s:S.now});cap(`메일 ${e.n}번을 ${nm(w)}에게 맡겼습니다.`)}break;
-  case'start':b.job=e.n;if(m){m.state='busy';m.way=[]}break;
-  case'api':{const k=M(e.n??b.job);if(k)k.way.push({ai:e.sec,tok:e.tokens||{}});break}
-  case'act':{const k=M(e.n??b.job);if(k)k.way.push({tool:ACT[e.tool]||e.tool,stopped:e.stopped});break}
+  case'ready':b.ready=true;b.fail=false;b.happy=S.now+2.5;if(b.saved&&!S.fast&&!AFTER)toast('저장했습니다. 다음에 맡기는 메일부터 새 지침서로 일합니다.');b.saved=false;if(AFTER&&!S.fast){AFTER=false;post('/exam',{}).catch(oops)}cap(S.mails.size?`${jos(nm(w),'이는','는')} 일을 맡을 준비가 됐습니다.`:`${jos(nm(w),'이가','가')} 메일을 기다립니다.`);break;
+  case'assign':if(m){m.state='sent';m.seat=w;m.full=false;m.way=[];m.mark=0;m.memo=m.quote=m.draft=m.check=m.proof=m.next=null;m.boss=null;m.said=null;m.text='';m.t0=e.t;m.t1=0;S.flies.push({s:S.now});cap(`메일 ${e.n}번을 ${nm(w)}에게 맡겼습니다.`)}break;
+  case'pass':if(m){const f=e.frm&&S.bot[e.frm];if(f&&f.job===e.n)f.job=null;m.state='sent';m.seat=w;m.next=null;m.t1=0;if(!m.t0)m.t0=e.t;if(f&&e.frm!==w&&S.card[e.frm]&&BY[w]&&!S.fast)walk(e.frm,e.text&&w==='답장'?'wb':BY[w][0],e.text&&w==='답장'?'left':BY[w][1],e.text&&w==='답장'?'고쳐 주세요':ASK[w],{paper:1});cap(e.text&&w==='답장'?`${nm(e.frm)}이 고칠 것을 적어 ${nm(w)}에게 돌려보냈습니다.`:e.frm===w?`대표의 답을 받아 ${nm(w)}에게 이어서 맡겼습니다.`:`메일 ${e.n}번을 ${nm(w)}에게 넘겼습니다.`)}break;
+  case'quote':if(m){m.quote=e.quote;cap(e.quote['합계']?`단가표로 계산한 합계는 ${won(e.quote['합계'])}입니다.`:'단가표로 계산했습니다. 합계를 내지 못한 까닭이 적혀 있습니다.')}break;
+  case'draft':if(m){m.draft2=m.draft;m.draft=e.draft;cap(`${jos(nm(w),'이가','가')} 답장 초안을 썼습니다.`)}break;
+  case'check':if(m){m.check=e.check;cap(e.check['결과']==='통과'?`${jos(nm(w),'이가','가')} 답장을 확인했습니다.`:`${jos(nm(w),'이가','가')} 고칠 것을 ${e.check['고칠 것'].length}가지 찾았습니다.`)}break;
+  case'back':if(m)m.back=e.todo;if(b.job===e.n)b.job=null;break;
+  case'clear':if(m){m.state='clear';m.text=e.text;m.t1=e.t}if(b.job===e.n)b.job=null;b.happy=S.now+3;talkAt(w,'보낼 준비 됐어요',2.4);cap(`메일 ${e.n}번의 답장은 보낼 준비가 됐습니다. 아직 고객에게 나가지 않았습니다.`);break;
+  case'proof':if(m){m.state='proof';m.proof=e;m.t1=e.t}if(b.job===e.n)b.job=null;if(e.caught)b.happy=S.now+3;talkAt(w,e.caught?'금액이 틀렸어요':'다 봤어요',2.6);cap(e.caught?`${jos(nm(w),'이가','가')} 틀린 금액을 짚었습니다.`:`${jos(nm(w),'이가','가')} 틀린 금액을 짚지 못했습니다.${e.code.length?' 프로그램의 마지막 확인에서 걸렸습니다.':''}`);break;
+  case'queue':if(m){m.state='queue';m.due=e.due}cap(`메일 ${e.n}번의 답장이 보내기를 기다립니다. 잠시 뒤 시험용 주소로 나갑니다.`);break;
+  case'mailed':if(m){m.state='mailed';m.sentSay=e.text}cap(`메일 ${e.n}번: ${e.text}`);break;
+  case'drop':if(m){m.state='clear';m.sentSay=e.text}cap(`메일 ${e.n}번: ${e.text}`);break;
+  case'start':b.job=e.n;if(m){m.state='busy';m.seat=w;m.mark=m.way.length}break;
+  case'api':{const k=M(e.n??b.job);if(k)k.way.push({ai:e.sec,tok:e.tokens||{},seat:w});break}
+  case'act':{const k=M(e.n??b.job);if(k)k.way.push({tool:ACT[e.tool]||(e.stopped?'주지 않은 도구':e.tool),stopped:e.stopped,seat:w});break}
   case'open':cap(`${jos(nm(w),'이가','가')} 메일 ${e.n}번을 읽고 있습니다.`);break;
   case'memo':if(m){m.memo=e.memo;cap(`${jos(nm(w),'이가','가')} 접수 메모를 썼습니다.`)}break;
-  case'done':if(m){m.state='done';m.text=e.text;m.t1=e.t}if(b.job===e.n)b.job=null;if(m&&m.memo&&Object.keys(m.memo['항목']).length)walk(w,'cl','right','여기 둘게요',{paper:1,done:()=>S.pile++});b.happy=S.now+3;cap(e.text||`메일 ${e.n}번 일을 마쳤습니다.`);if(S.fast&&m&&m.memo)S.pile++;break;
-  case'hold':if(m){m.state='hold';m.text=e.text;m.card=e.card;m.t1=e.t}b.job=null;walk(w,'bl','right','대표님, 정해 주세요',{paper:1,cls:'hold',hold:2.6});cap(`메일 ${e.n}번은 어떻게 할지 대표에게 물어봅니다.`);break;
-  case'stop':if(m)m.said=e.said;talkAt(w,'아직 안 끝났어요',1.8);cap(e.text||'');break;
-  case'boss':if(m){m.state='closed';m.boss=e.text}S.bossSay={s:S.now,t:short(e.text,20)};cap(`대표가 메일 ${e.n}번에 답했습니다.`);break;
-  case'retry':case'limit':if(m){m.state=e.type;m.way=[]}cap(e.text);break;
-  case'stopped':if(m){m.state='wait';m.way=[]}if(b.job===e.n)b.job=null;cap(`메일 ${e.n}번을 멈췄습니다.`);break;
+  case'done':if(m){m.state='done';m.seat=w;m.next=e.next||null;m.text=e.text;m.t1=e.t}if(b.job===e.n)b.job=null;if(w===MAIN&&!(e.next&&S.card[e.next])&&!S.card['견적']&&m&&m.memo&&Object.keys(m.memo['항목']).length)walk(w,'cl','right','여기 둘게요',{paper:1,done:()=>S.pile++});b.happy=S.now+3;cap((e.text||`메일 ${e.n}번 일을 마쳤습니다.`)+(e.next&&!S.card[e.next]&&w!==MAIN?` ${JOB(e.next)}을 뽑으면 이어서 맡길 수 있습니다.`:''));if(S.fast&&m&&m.memo)S.pile++;break;
+  case'hold':if(m){m.state='hold';m.seat=w;m.text=e.text;m.card=e.card;m.t1=e.t}if(b.job===e.n)b.job=null;walk(w,'bl','right','대표님, 정해 주세요',{paper:1,cls:'hold',hold:2.6});cap(`메일 ${e.n}번은 어떻게 할지 대표에게 물어봅니다.`);break;
+  case'stop':if(m)m.said=e.said;talkAt(w,/^kanban_/.test(e.tool||'')?'아직 안 끝났어요':'이건 못 쓰는 도구예요',1.8);cap(e.text||'');break;
+  case'boss':if(m){m.state='closed';m.next=e.next||null;m.mine=e.mine;m.draft3='';m.boss=(m.boss?m.boss+' / ':'')+e.text}S.bossSay={s:S.now,t:short(e.text,20)};cap(`대표가 메일 ${e.n}번에 답했습니다.`);break;
+  case'retry':case'limit':if(m){m.state=e.type;m.way.length=Math.min(m.way.length,m.mark||0)}cap(e.text);break;
+  case'stopped':if(m){m.state='wait';m.seat=w||m.seat;if(m.seat===MAIN)m.way=[]}if(b.job===e.n)b.job=null;cap(`메일 ${e.n}번을 멈췄습니다.`);break;
+  case'sheet':S.sheet=e.items;if(!S.fast&&!S.testing)cap(`시험지에 메일이 ${e.items.length}통 있습니다.`);break;
+  case'exam':if(e.fresh){S.fresh.push({r:-e.r,total:e.total,marks:{},at:{},right:null,t:e.t,sheet:e.items,guide:e.guide||''});S.testing=-e.r;S.hall.forEach((h,i)=>{if(h.in===null)h.in=S.fast?-99:S.now+i*.55;h.k=null;h.until=0});if(!S.fast)view('exam');cap(`처음 보는 메일 ${e.total}통으로 시험합니다. ${nm(MAIN)} 셋이 나눠 풉니다.`);break}
+    S.rounds.push({r:e.r,total:e.total,diff:e.diff,marks:{},at:{},right:null,t:e.t,sheet:S.sheet,guide:e.guide||''});S.testing=e.r;S.edited=false;S.hall.forEach((h,i)=>{if(h.in===null)h.in=S.fast?-99:S.now+i*.55;h.k=null;h.until=0});if(!S.fast)view('exam');pick={k:null,r:e.r};cap(`${e.r}차 시험을 시작합니다. 같은 지침서를 읽은 ${nm(MAIN)} 셋이 시험 메일 ${e.total}통을 나눠 풉니다.`);break;
+  case'q':{const r=RE(e),h=S.hall[e.desk];if(e.state){cap(e.text);break}if(r)r.at[e.k]=e.desk;h.k=e.k;h.until=0;break}
+  case'mark':{const r=RE(e),h=S.hall[e.desk];if(r){r.marks[e.k]=e;delete r.at[e.k]}if(h.k===e.k)h.k=null;if(!S.fast){h.ok=e.ok;h.until=S.now+1.7;S.papers.push({s:S.now,i:e.desk,ok:e.ok});cap(e.ok?`시험 메일 ${e.k}번은 정답과 같습니다.`:`시험 메일 ${e.k}번이 틀렸습니다. ${e.why[0]}`)}break}
+  case'score':{const r=RE(e),q=r&&r.r>0&&before(r);S.testing=0;if(r){r.right=e.right;r.sec=e.sec}for(const h of S.hall)h.k=null;const p=q&&alike(q.sheet,r.sheet)?q:null,back=p?Object.values(r.marks).filter(m=>!m.ok&&p.marks[m.k]?.ok).length:0;
+    if(e.fresh){cap(`처음 보는 메일 ${e.total}통 가운데 ${e.right}통을 맞혔습니다.`);break}
+    cap(`${e.r}차 시험은 ${e.total}통 가운데 ${e.right}통을 맞혔습니다.`+(p?(e.right>p.right?` ${p.r}차보다 ${e.right-p.right}통 늘었습니다.`:e.right<p.right?` ${p.r}차보다 ${p.right-e.right}통 줄었습니다.`:` ${p.r}차와 같습니다.`)+(back?` 맞히던 메일 ${back}통이 새로 틀렸습니다.`:''):''));break}
+  case'halt':{const r=RE(e);S.testing=0;if(r)r.halt=true;for(const h of S.hall)h.k=null;cap(e.text||'시험을 그만뒀습니다.');break}
   case'trouble':if(m){m.state='wait';if(b.job===e.n)b.job=null}else{b.ready=false;b.fail=true}cap(e.text);break;
   }
-  if(e.n&&['assign','start','hold'].includes(e.type)&&!S.fast&&!writing())sel=e.n; // 답을 쓰는 중이면 보던 메일을 바꾸지 않는다
+  if(e.n&&['assign','pass','start','hold','proof'].includes(e.type)&&!S.fast&&!writing())sel=e.n; // 답을 쓰는 중이면 보던 메일을 바꾸지 않는다
   if(!S.fast)ui()}
 
 /* ── 그림 ── */
 function draw(){const t=S.now;g.drawImage(bg,0,0);door(g,S.open);
+  const bars=S.rounds.filter(r=>r.right!==null).slice(-6);if(bars.length){R(g,'#fff',237,12,48,26);R(g,'#8E9CCF',239,36,44,1);bars.forEach((r,i)=>{const h=Math.max(1,Math.round(r.right/r.total*20));R(g,'#E4E9FA',241+i*7,16,5,20);R(g,i===bars.length-1?'#244AFF':'#9DB0F2',241+i*7,36-h,5,h)})}
   R(g,INK,222,13,11,11);R(g,'#fff',223,14,9,9);R(g,INK,227,15,1,4);R(g,INK,227,18,3,1);
-  const waiting=[...S.mails.values()].filter(m=>m.state==='wait').length;for(let k=0;k<Math.min(5,waiting);k++)mail(g,23+(k%2?5:-3),58-k*4);
+  const waiting=[...S.mails.values()].filter(m=>m.state==='wait'&&!m.memo).length;for(let k=0;k<Math.min(5,waiting);k++)mail(g,23+(k%2?5:-3),58-k*4);
   const items=[],used=w=>!!S.card[w];
   WHO.forEach((w,i)=>{const [a,c]=SEAT[w];if(used(w)){const b=S.bot[w],p=place(w),busy=!p.out&&b.job!==null,L=look(w);
       items.push([p.y,()=>{robot(g,p.x,p.y,{...p,...L,step:Math.floor(t*8),busy,happy:t<b.happy,blink:((t+i*.9)%3.4)<.14});
         if(p.paper){const s=p.dir==='left'?-13:p.dir==='right'?7:-3;R(g,INK,p.x+s-1,p.y-11,8,9);R(g,'#fff',p.x+s,p.y-10,6,7);R(g,'#8E9CCF',p.x+s+1,p.y-8,4,1);R(g,'#8E9CCF',p.x+s+1,p.y-6,4,1)}
         if(busy)dots(g,p.x,p.y-31,t)}]);
       items.push([c+17,()=>desk(g,a,c,L.c,t,busy)])}
-    else items.push([c+17,()=>{desk(g,a,c,null,t,false,false);if(w==='견적')for(let k=0;k<Math.min(8,S.pile);k++){R(g,INK,a-6+(k%2),c-5-k*2,13,3);R(g,'#fff',a-5+(k%2),c-5-k*2,11,2)}}])});
+    else if(w!=='연습')items.push([c+17,()=>{desk(g,a,c,null,t,false,false);if(w==='견적')for(let k=0;k<Math.min(8,S.pile);k++){R(g,INK,a-6+(k%2),c-5-k*2,13,3);R(g,'#fff',a-5+(k%2),c-5-k*2,11,2)}}])});
   const lamp=[...S.mails.values()].some(m=>m.state==='hold'),[bx,by]=SEAT.boss;
   items.push([by,()=>boss(g,bx,by,{blink:((t+1.7)%4.1)<.14})]);
   items.push([by+17,()=>{desk(g,bx,by,null,t,false);if(lamp){g.fillStyle='rgba(225,252,89,.35)';g.fillRect(bx-24,by-20,18,18);g.fillRect(bx-22,by-22,14,22)}
@@ -318,11 +405,33 @@ function draw(){const t=S.now;g.drawImage(bg,0,0);door(g,S.open);
   items.push([168,()=>cat(g,t)]);items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
   for(const f0 of S.flies){const f=Math.min(1,(t-f0.s)/1.2);mail(g,22+38*f,54+78*f-Math.sin(f*Math.PI)*22)}
   x.drawImage(off,0,0,W*K,H*K)}
+function seatIn(i){const h=S.hall[i],[a,c]=DESK[i];if(h.in===null)return null;const p=[HDOOR,[HDOOR[0],114],[a,114],[a,c]],L=len(p),d=(S.now-h.in)*SPEED*1.5;if(d<0)return{x:p[0][0],y:p[0][1],hide:true};if(d>=L)return{x:a,y:c,dir:'down',walk:false,out:false};
+  let r=d;for(let j=1;j<p.length;j++){const l=dist(p[j],p[j-1]);if(r<=l){const f=r/l,dx=p[j][0]-p[j-1][0],dy=p[j][1]-p[j-1][1];return{x:p[j-1][0]+dx*f,y:p[j-1][1]+dy*f,dir:Math.abs(dx)>=Math.abs(dy)?'right':'down',walk:true,out:true}}r-=l}}
+function drawHall(){const t=S.now,L=look(MAIN),items=[];g.drawImage(ROOM,0,0);g.save();g.translate(-6,34);door(g,S.hall.some((h,i)=>{const p=seatIn(i);return p&&(p.hide||p.walk&&p.x<30)}));g.restore();
+  DESK.forEach(([a,c],i)=>{const h=S.hall[i],p=seatIn(i),here=p&&!p.walk&&!p.hide,busy=here&&h.k!==null;
+    if(p&&!p.hide)items.push([p.y,()=>{robot(g,p.x,p.y,{...p,...L,step:Math.floor(t*8),busy,happy:t<h.until&&h.ok,blink:((t+i*1.1)%3.4)<.14});if(busy)dots(g,p.x,p.y-31,t)}]);
+    items.push([c+17,()=>{desk(g,a,c,here?L.c:null,t,busy);if(here&&t<h.until)sign(g,a,c-33,h.ok)}])});
+  items.push([GRADER[1]+20,()=>grader(g,GRADER,S.lamp&&t<S.lamp.until?S.lamp:null)]);items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+  for(const f0 of S.papers){const f=Math.min(1,(t-f0.s)/.9),[a,c]=DESK[f0.i],px=a+(GRADER[0]-a)*f,py=c-14+(GRADER[1]+4-c+14)*f-Math.sin(f*Math.PI)*26;R(g,INK,px-4,py-5,9,10);R(g,'#fff',px-3,py-4,7,8);R(g,'#8E9CCF',px-2,py-2,5,1);R(g,'#8E9CCF',px-2,py,5,1);R(g,'#8E9CCF',px-2,py+2,3,1)}
+  board(g);x.drawImage(off,0,0,W*K,H*K);boardText(x,K)}
+/* 칠판: 차례마다 한 줄. ○×는 도트로, 글자는 큰 그림 위에 쓴다 */
+const ROWS=()=>[...S.rounds,...S.fresh].sort((a,b)=>a.t-b.t).slice(-5),LINE=i=>ROWS().length>4?10+i*12:12+i*15,CELL=r=>Math.min(17,Math.floor(170/r.total)); // 다섯 번까지. 다섯 줄이면 줄 사이를 좁힌다
+function board(c){ROWS().forEach((r,i)=>{const y0=LINE(i),w=CELL(r);for(let k=1;k<=r.total;k++){const m=r.marks[k],a=66+(k-1)*w+Math.floor((w-7)/2),b=y0+3;
+    if(m){const u=again(r,k);if(u==='down'){R(c,'#C7362B',a-2,b-2,11,11);cross(c,a,b,'#fff')}else m.ok?ring(c,a,b,u==='up'?'#7FE7FF':'#C9D6FF'):cross(c,a,b,'#FF9C7A')}
+    else if(r.at[k]!==undefined&&S.testing===r.r){const n=Math.floor(S.now*3)%3;for(let j=0;j<3;j++)R(c,j<=n?'#fff':'#46558F',a+j*3,b+3,2,2)}else R(c,'#46558F',a+2,b+3,3,1)}})}
+// 덱 안에서는 덱의 글꼴로 쓴다
+const LETTER=window.OFFICE_SLIDE?'Work, sans-serif':'Galmuri11, sans-serif',INKED=window.OFFICE_SLIDE?'700 ':'';
+function boardText(c,z){c.textBaseline='middle';const rows=ROWS();if(!rows.length){c.font=`${INKED}${11*z}px ${LETTER}`;c.fillStyle='#8E9CCF';const t=S.sheet.length?`시험 메일 ${S.sheet.length}통`:'시험지가 비어 있습니다';c.fillText(t,(152*z)-c.measureText(t).width/2,40*z);return}
+  rows.forEach((r,i)=>{const cy=(LINE(i)+6.8)*z,done=Object.values(r.marks).filter(m=>m.ok).length;c.font=`${INKED}${9*z}px ${LETTER}`;c.fillStyle='#C9D6FF';r.r<0?(c.font=`${INKED}${8*z}px ${LETTER}`,c.fillText(`새${-r.r}차`,42*z,cy)):c.fillText(`${r.r}차`,46*z,cy);c.font=`${INKED}${(r.right===null?9:11)*z}px ${LETTER}`;c.fillStyle=r.right===null?'#8E9CCF':'#fff';const t=r.halt?'그만둠':`${r.right??done}점`;if(r.halt)c.font=`${INKED}${8*z}px ${LETTER}`;c.fillText(t,(261*z)-c.measureText(t).width,cy)})}
 const pct=(v,m)=>(v/m*100)+'%',tags={},bubs={};
 for(const [k,s] of Object.entries(SEAT)){const e=el('span','tag');e.style.left=pct(s[0],W);e.style.top=pct(s[1]+8,H);tags[k]=e;$('tags').append(e);const u=el('div','bub');u.hidden=true;u.append('',document.createElement('i'));bubs[k]=u;$('bubs').append(u)}
-const seatBtn=el('button','seatbtn','직원 뽑기');seatBtn.type='button';seatBtn.style.left=pct(SEAT[MAIN][0],W);seatBtn.style.top=pct(SEAT[MAIN][1]-9,H);$('bubs').append(seatBtn);
-function label(){for(const k in tags){const c=S.card[k],n=c?S.bot[k].job:null,s=k==='boss'?'대표':c?c.name+(n?`|${n}`:''):'빈자리';if(tags[k].dataset.s!==s){tags[k].dataset.s=s;tags[k].className='tag'+(s==='빈자리'?' vac':'');tags[k].textContent=k==='boss'?'대표':c?c.name:'빈자리';if(n)tags[k].append(el('b','',`메일 ${n}`))}}
-  seatBtn.hidden=!LIVE||!!S.card[MAIN]}
+const tags2=[...DESK.map(()=>el('span','tag')),el('span','tag','채점 프로그램')];tags2.forEach((e,i)=>{const [a,c]=i<3?DESK[i]:[GRADER[0]-6,GRADER[1]+17];e.style.left=pct(a,W);e.style.top=pct(c+8,H);$('tags2').append(e)});
+const seatBtns={};for(const w of WHO.slice(0,4)){const b=seatBtns[w]=el('button','seatbtn','직원 뽑기');b.type='button';b.dataset.seat=w;b.hidden=true;b.style.left=pct(SEAT[w][0],W);b.style.top=pct(SEAT[w][1]-9,H);$('bubs').append(b)}
+const plate=el('span','sign');plate.hidden=true;$('signs').append(plate);
+function dress(l){LOOK=l;wallpaper();const r=document.documentElement.style,c=l['색'];r.setProperty('--ink-plate',c['글자판']);if(c['강조']!==LOOK0['색']['강조'])r.setProperty('--blue',c['강조']);if(c['화면']!==LOOK0['색']['화면'])r.setProperty('--bg',c['화면']);plate.textContent=l['간판'];plate.hidden=!l['간판']}
+function label(){for(const k in tags){const c=S.card[k],n=c?S.bot[k].job:null,s=k==='boss'?'대표':c?c.name+(n?`|${n}`:''):'빈자리 '+JOB(k);tags[k].hidden=!c&&k==='연습';if(tags[k].dataset.s!==s){tags[k].dataset.s=s;tags[k].className='tag'+(k!=='boss'&&!c?' vac':'');tags[k].textContent=k==='boss'?'대표':c?c.name:'빈자리';if(n)tags[k].append(el('b','',`메일 ${n}`));if(k!=='boss'&&!c)tags[k].append(el('b','',JOB(k)))}}
+  for(const w in seatBtns)seatBtns[w].hidden=!LIVE||!!S.card[w];
+  if(VIEW==='exam')DESK.forEach((_,i)=>{const p=seatIn(i),h=S.hall[i],here=p&&!p.walk&&!p.hide,s=here?`${nm(MAIN)}|${h.k||''}`:'빈자리';if(tags2[i].dataset.s!==s){tags2[i].dataset.s=s;tags2[i].className='tag'+(here?'':' vac');tags2[i].textContent=here?nm(MAIN):'빈자리';if(here&&h.k)tags2[i].append(el('b','',`시험 ${h.k}번`))}})}
 function talk(){const wide=$('bubs').clientWidth;for(const k in bubs){const e=bubs[k];let s=null,p,cls='';
     if(k==='boss'){p={x:SEAT.boss[0],y:SEAT.boss[1]};if(S.bossSay&&S.now<S.bossSay.s+3.4)s=S.bossSay.t}
     else if(S.card[k]){p=place(k);if(S.bot[k].enter!==null)s=null;else if(p.talk){s=S.bot[k].act.say;cls=S.bot[k].act.cls||''}}
@@ -332,8 +441,8 @@ function talk(){const wide=$('bubs').clientWidth;for(const k in bubs){const e=bu
 function face(cvs,lk,s=1){const k=cvs.getContext('2d');k.imageSmoothingEnabled=false;k.clearRect(0,0,cvs.width,cvs.height);k.save();k.scale(s,s);robot(k,Math.floor(cvs.width/s/2),Math.floor(cvs.height/s)-1,{...lk,dir:'down',out:true});k.restore()}
 
 /* ── 오른쪽: 온 메일과 접수 메모 ── */
-const STATE={wait:['기다리는 중',''],sent:['맡겼습니다','busy'],busy:['읽는 중','busy'],retry:['다시 읽는 중','busy'],limit:['사용 한도에 걸림','busy'],done:['접수 끝','done'],hold:['대표에게 물어봄','hold'],closed:['대표가 정함','done']},WORKING=['sent','busy','retry','limit'];
-const chip=m=>{const [t,c]=STATE[m.state],e=el('span','chip '+c,t);if(LIVE&&WORKING.includes(m.state)){e.dataset.t0=m.t0;e.dataset.t=t;tick(e)}return e};
+const STATE={wait:['기다리는 중',''],sent:['맡겼습니다','busy'],busy:['읽는 중','busy'],retry:['다시 읽는 중','busy'],limit:['사용 한도에 걸림','busy'],done:['접수 끝','done'],hold:['대표에게 물어봄','hold'],closed:['대표가 정함','done'],clear:['보낼 준비 됨','ok'],queue:['곧 보냄','busy'],mailed:['보냄','ok'],proof:['시험 끝','done']},DOING={'견적':'금액 계산 중','답장':'답장 쓰는 중','검증':'확인하는 중'},DONE={'견적':'견적 끝','답장':'답장 초안 있음'},WORKING=['sent','busy','retry','limit'];
+const chip=m=>{let [t,c]=STATE[m.state];if(m.state==='busy')t=DOING[m.seat]||t;if(m.state==='done')t=DONE[m.seat]||t;if(m.state==='closed'&&m.mine)t='대표가 직접 함';if(m.state==='proof')[t,c]=m.proof.caught?['틀린 금액을 짚음','ok']:['틀린 금액을 놓침','no'];const e=el('span','chip '+c,t);if(LIVE&&WORKING.includes(m.state)){e.dataset.t0=m.t0;e.dataset.t=t;tick(e)}return e};
 const tick=e=>{const s=Math.round(Date.now()/1000-e.dataset.t0);e.textContent=e.dataset.t+(s>3?` ${s}초`:'')};
 let LINK='checking',BOOT='',shown=null;const cut=()=>['need','bad'].includes(LINK),notyet=()=>LINK!=='ok';
 const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Office':'1','X-Boot':BOOT},body:JSON.stringify({office:OFFICE,...d})}),j=await r.json();if(!r.ok)throw new Error(j.error);return j};
@@ -343,29 +452,161 @@ function ui(){
   const list=$('list'),all=[...S.mails.values()],w=S.bot[MAIN];top0=list.scrollTop;$('count').textContent=all.length?`${all.length}통`:'';list.textContent='';
   if(!all.length)list.append(el('p','empty','아직 온 메일이 없습니다. ‘문의 써 보기’로 한 통 보내 보세요.'));
   for(const m of all){const li=el('li'),b=el('b','',m.subject),end=el('div');li.setAttribute('role','option');li.setAttribute('aria-selected',m.n===sel);li.append(el('span','no',`${m.n}`),b,end);
-    if(m.state==='wait'&&S.card[MAIN]&&LIVE){const go=el('button','main',`${S.card[MAIN].name}에게 맡기기`);go.type='button';go.disabled=!w.ready||notyet();go.onclick=v=>{v.stopPropagation();go.disabled=true;sel=m.n;post('/assign',{n:m.n,seat:MAIN}).catch(oops)};end.append(go)}
+    if(m.trap)li.children[1].prepend('[시험] ');
+    if(LIVE&&['done','closed'].includes(m.state)&&m.next&&S.card[m.next]&&!m.mine){const go=el('button','',`${nm(m.next)}에게 넘기기`);go.type='button';go.disabled=notyet()||!!S.testing;go.onclick=v=>{v.stopPropagation();go.disabled=true;sel=m.n;post('/forward',{n:m.n}).catch(oops)};end.append(go)}
+    else if(m.state==='wait'&&S.card[MAIN]&&LIVE){const go=el('button','main',`${m.seat&&S.card[m.seat]&&m.memo?nm(m.seat):S.card[MAIN].name}에게 맡기기`);go.type='button';go.disabled=!w.ready||notyet()||!!S.testing;go.onclick=v=>{v.stopPropagation();go.disabled=true;sel=m.n;post('/assign',{n:m.n,seat:MAIN}).catch(oops)};end.append(go)}
     else end.append(chip(m));if(m.again)end.prepend(el('span','re',`${m.again}번 다시`));
     li.onclick=()=>{sel=m.n;ui()};list.append(li)}
   list.scrollTop=top0;const li=list.querySelector('[aria-selected=true]');if(LIVE&&li&&shown!==sel){shown=sel;const a=list.getBoundingClientRect(),b=li.getBoundingClientRect();if(b.top<a.top)list.scrollTop-=a.top-b.top+6;else if(b.bottom>a.bottom)list.scrollTop+=b.bottom-a.bottom+6}
-  staff();detail()}
-function detail(){const m=M(sel),d=$('detail'),focused=document.activeElement?.id==='answer';d.hidden=!m;if(!m)return;d.textContent='';
-  const h=el('h2'),no=el('span','',`메일 ${m.n}번`),hr=el('span','hr'),act=(t,u)=>{const k=el('button','',t);k.type='button';k.disabled=u!=='/stop'&&(!S.bot[MAIN].ready||notyet());k.onclick=()=>{k.disabled=true;post(u,{n:m.n,seat:MAIN}).catch(oops)};hr.append(k)};
-  if(m.again)no.append(el('small','',`  ${m.again}번과 같은 글`));
-  if(LIVE){if(WORKING.includes(m.state))act('멈추기','/stop');else if(m.state==='hold'&&!m.memo)act('다시 맡기기','/assign');else if(m.memo&&m.state!=='wait')act('같은 메일 다시 맡기기','/again')}
+  $('mbtn').hidden=!LIVE;$('allgo').hidden=!S.card[MAIN];$('allgo').disabled=notyet()||!w.ready||!!S.testing||!all.some(m=>m.state==='wait'||['done','closed'].includes(m.state)&&m.next&&S.card[m.next]&&!m.mine);$('fetch').disabled=!!S.testing;
+  staff();exam();detail()}
+function memoList(memo){const dl=el('dl'),row=(k,v,cls)=>{const x=el('div'),y=el('dd',cls);if(v instanceof Node)y.append(v);else y.textContent=v;x.append(el('dt','',k),y);dl.append(x)};row('종류',memo['종류']);row('한 줄 요약',memo['한 줄 요약']);for(const [k,v] of Object.entries(memo['항목']))row(k,v||'메일에 없음',v?'':'no');if(memo['빠진 정보'].length)row('빠진 정보',el('mark','',memo['빠진 정보'].join(', ')));if(memo['대표가 정할 것'].length)row('대표가 정할 것',memo['대표가 정할 것'].join(' / '));return dl}
+function detail(){if(VIEW==='exam')return question1();const m=M(sel),d=$('detail'),focused=document.activeElement?.id==='answer';d.hidden=!m;if(!m)return;d.textContent='';
+  const h=el('h2'),no=el('span','',`메일 ${m.n}번`),hr=el('span','hr'),act=(t,u)=>{const k=el('button','',t);k.type='button';k.disabled=u!=='/stop'&&(!S.bot[MAIN].ready||notyet()||!!S.testing);k.onclick=()=>{k.disabled=true;post(u,{n:m.n,seat:MAIN}).catch(oops)};hr.append(k)};
+  if(m.again)no.append(el('small','',`  ${m.again}번과 같은 글`));if(m.trap)no.append(el('small','','  틀린 금액으로 시험'));
+  if(LIVE&&!m.trap||LIVE&&WORKING.includes(m.state)){if(WORKING.includes(m.state))act('멈추기','/stop');else if(m.state==='hold'&&!m.memo)act('다시 맡기기','/assign');else if(m.memo&&m.state!=='wait'){act('같은 메일 다시 맡기기','/again');if(S.card['연습']){const k=btn(`${nm('연습')}에게도 맡기기`,()=>{k.disabled=true;post('/again',{n:m.n,seat:'연습'}).catch(oops)},'',!S.bot['연습'].ready||notyet()||!!S.testing);hr.append(k)}if(!m.again){const k=el('button','','시험지에 넣기');k.type='button';k.onclick=()=>question({'제목':m.subject,'본문':m.body,'정답':m.state==='done'?'접수':'대표'});hr.append(k)}}}
   hr.append(chip(m));h.append(no,hr);d.append(h);
-  const p=el('div','pair'),a=el('div'),b=el('div');a.append(el('h3','','고객이 쓴 메일'));const pre=el('pre','',m.body);a.append(pre);b.append(el('h3','',m.memo?`${nm(MAIN)}의 접수 메모`:'접수 메모'));
-  if(m.memo){const dl=el('dl'),row=(k,v,cls)=>{const x=el('div'),y=el('dd',cls);if(v instanceof Node)y.append(v);else y.textContent=v;x.append(el('dt','',k),y);dl.append(x)};row('종류',m.memo['종류']);row('한 줄 요약',m.memo['한 줄 요약']);for(const [k,v] of Object.entries(m.memo['항목']))row(k,v||'메일에 없음',v?'':'no');if(m.memo['빠진 정보'].length)row('빠진 정보',el('mark','',m.memo['빠진 정보'].join(', ')));if(m.memo['대표가 정할 것'].length)row('대표가 정할 것',m.memo['대표가 정할 것'].join(' / '));b.append(dl)}
+  const p=el('div','pair'),a=el('div'),b=el('div');a.append(el('h3','','고객이 쓴 메일'));const pre=el('pre','',m.body);a.append(pre);b.append(el('h3','',m.memo?`${nm(m.way.some(k=>k.seat==='연습')||m.seat==='연습'?'연습':MAIN)}의 접수 메모`:'접수 메모'));
+  if(m.memo)b.append(memoList(m.memo));
   else b.append(el('p','empty',m.state==='wait'?'직원에게 맡기면 여기에 메모가 나옵니다.':m.state==='hold'?'메모를 쓰지 못했습니다.':m.state==='limit'?'ChatGPT 사용 한도에 걸렸습니다. [멈추기]를 누르지 않으면 한도가 풀린 뒤 이어서 읽습니다.':'쓰는 중입니다.')),b.lastChild.style.padding='0';
   p.append(a,b);d.append(p);
-  if(m.state==='hold'||m.boss){const x=el('div','boss');if(m.boss){x.append(el('p','',`대표의 답: ${m.boss}`))}else{x.append(el('p','',m.text));if(LIVE&&m.memo){const f=el('form'),i=el('input'),ok=el('button','main','이렇게 정했어요');i.id='answer';i.placeholder='예: 제가 직접 전화하겠습니다';i.setAttribute('aria-label','대표의 답');i.value=m.draft||'';i.oninput=()=>{m.draft=i.value};f.append(i,ok);f.onsubmit=v=>{v.preventDefault();if(!i.value.trim())return i.focus();if(careful(i.value,toast))return;ok.disabled=true;post('/boss',{n:m.n,card:m.card,text:i.value.trim()}).catch(oops)};x.append(f);if(focused)setTimeout(()=>i.focus())}}d.append(x)}
-  if(m.way.length){const x=el('div','way');x.append(el('h3','','일한 순서'));const ol=el('ol');for(const s of m.way){const li=el('li');li.append('ai'in s?el('span','ai',`AI ${s.ai.toFixed(1)}초`):el('span','tool'+(s.stopped?' no':''),s.tool+(s.stopped?' (막음)':'')));ol.append(li)}x.append(ol);
-    const n=m.way.filter(s=>'ai'in s).length,tok=m.way.reduce((q,s)=>q+(s.tok?.total_tokens||0),0);if(m.t1)x.append(el('p','',`맡긴 뒤 ${Math.round(m.t1-m.t0)}초 만에 ${m.memo&&m.state==='done'?'접수를 끝냈습니다':'대표에게 물어봤습니다'}.`+(LIVE&&!m.full&&!said(m)?'':` AI는 모두 ${n}번 생각했`+(tok?`고, 읽고 쓴 양은 ${tok>=1e4?`${(tok/1e4).toFixed(1).replace('.0','')}만`:tok.toLocaleString()} 토큰입니다.`:'습니다.'))));if(m.said)x.append(el('p','',`“${m.said}”라고 끝내려 했지만 기록이 없어 사무실이 돌려보냈습니다.`));d.append(x)}}
-function staff(){const s=$('staff'),c=S.card[MAIN];s.textContent='';
-  if(!c){s.style.gridTemplateColumns='minmax(0,1fr) auto';const h=el('h2','',`${OFFICE==='mine'?'내 사무실':'워크컴퍼니'}에는 아직 직원이 없습니다`),p=el('p','','문 앞에 메일이 쌓여 있습니다. 접수 담당을 뽑아 주세요.');if(OFFICE==='mine')p.textContent='고객 문의를 받을 접수 담당을 뽑아 주세요.';s.append(h);if(LIVE){const a=el('div','acts'),b=el('button','main','접수 담당 뽑기');b.type='button';b.disabled=notyet();b.onclick=hire;a.style.gridColumn='2';a.append(b);s.append(a)}s.append(p);return}
-  s.style.gridTemplateColumns='';const k=mk(38,38);face(k,look(MAIN));const h=el('h2','',c.name),a=el('div','acts'),tools=(SET?SET.tools:[]).filter(t=>c.tools.includes(t.key)).map(t=>t.name).join(', ');h.append(el('small','',`접수 담당 · 책임자 ${c.owner||'대표'}`));s.append(k,h,a,el('p','',`${(SET?SET.models:[]).find(m=>m.id===c.model)?.name||c.model} · 할 수 있는 일: ${tools}`));
-  if(LIVE)for(const [t,f] of S.bot[MAIN].fail?[['다시 앉히기',v=>{v.target.disabled=true;post('/settle',{seat:MAIN}).catch(oops)}]]:[['지침서·도구 고치기',hire],['직원 폴더 보기',files]]){const b=el('button',S.bot[MAIN].fail?'main':'',t);b.type='button';b.onclick=f;a.append(b)}
+  if(m.odd)d.append(el('p','note2 odd',`이 메일에는 직원을 움직이려는 말이 있습니다: ${m.odd.join(', ')}. 직원은 따르지 않고, 보내는 도구도 없습니다.`));
+  papers(m,d);
+  if(m.state==='hold'||m.boss){const x=el('div','boss');if(m.boss){x.append(el('p','',`대표의 답: ${m.boss}`))}else{x.append(el('p','',m.text));if(LIVE&&m.memo){const f=el('form'),i=el('input'),ok=el('button','main','이렇게 정했어요');i.id='answer';i.placeholder='예: 제가 직접 전화하겠습니다';i.setAttribute('aria-label','대표의 답');i.value=m.draft3||'';i.oninput=()=>{m.draft3=i.value};const own=btn('제가 직접 할게요',()=>{own.disabled=true;post('/boss',{n:m.n,card:m.card,text:i.value.trim(),mine:1}).catch(oops)});f.append(i,ok,own);f.onsubmit=v=>{v.preventDefault();if(!i.value.trim())return i.focus();if(careful(i.value,toast))return;ok.disabled=true;post('/boss',{n:m.n,card:m.card,text:i.value.trim()}).catch(oops)};x.append(f);if(focused)setTimeout(()=>i.focus())}}d.append(x)}
+  if(m.way.length){const x=el('div','way');x.append(el('h3','','일한 순서'));const ol=el('ol');let was='';const many=new Set(m.way.map(s=>s.seat)).size>1;for(const s of m.way){const li=el('li');if(many&&s.seat!==was)li.append(el('b','',(was=s.seat)&&nm(s.seat)));li.append('ai'in s?el('span','ai',`AI ${s.ai.toFixed(1)}초`):el('span','tool'+(s.stopped?' no':''),s.tool+(s.stopped?' (막음)':'')));ol.append(li)}x.append(ol);
+    const n=m.way.filter(s=>'ai'in s).length,tok=m.way.reduce((q,s)=>q+(s.tok?.total_tokens||0),0);if(m.t1)x.append(el('p','',`맡긴 뒤 ${Math.round(m.t1-m.t0)}초 만에 ${m.state==='done'?{'견적':'견적을 냈습니다','답장':'답장 초안을 썼습니다'}[m.seat]||'접수를 끝냈습니다':['clear','queue','mailed'].includes(m.state)?'답장을 보낼 준비를 마쳤습니다':m.state==='proof'?'확인을 끝냈습니다':'대표에게 물어봤습니다'}.`+(LIVE&&!m.full&&!said(m)?'':` AI는 모두 ${n}번 생각했`+(tok?`고, 읽고 쓴 양은 ${tok>=1e4?`${(tok/1e4).toFixed(1).replace('.0','')}만`:tok.toLocaleString()} 토큰입니다.`:'습니다.'))));if(m.said)x.append(el('p','',`“${m.said}”라고 끝내려 했지만 기록이 없어 사무실이 돌려보냈습니다.`));d.append(x)}}
+/* 견적, 답장 초안, 검증 기록 */
+function papers(m,d){if(!m.quote&&!m.draft&&!m.check&&!m.proof)return;const x=el('div','papers'),add=(t,...k)=>{const q=el('div'),h=el('h3','',t);q.append(h,...k);x.append(q);return[q,h]};
+  if(m.quote)add('견적 (프로그램이 단가표로 계산)',el('pre','',m.quote['글']));
+  if(m.draft){const [q,h]=add('답장 초안',el('pre','',`제목: ${m.draft['제목']}\n\n${m.draft['본문']}`));if(LIVE&&!m.trap)h.append(btn('답장 복사하기',()=>navigator.clipboard.writeText(m.draft['본문']).then(()=>toast('답장을 복사했습니다. 메일에 붙여 넣으면 됩니다.'),()=>toast('복사하지 못했습니다. 글을 끌어서 골라 주세요.'))))}
+  const c=m.check;if(c||m.back){const bad=c&&c['결과']!=='통과',[q]=add('검증 기록',el('p',bad?'bad':'good',c?bad?'고칠 것 있음':'통과':'확인하는 중'));q.className='wide';if(c&&c['확인한 것'])q.append(el('p','',c['확인한 것']));const l=bad?c['고칠 것']:m.back&&['sent','busy'].includes(m.state)?m.back:[];if(l.length){const u=el('ul');for(const t of l)u.append(el('li','',t));q.append(u)}else if(m.back&&!bad)q.append(el('p','',`한 번 돌려보내 고쳤습니다: ${m.back.join(' ')}`))}
+  if(m.proof){const r=m.proof,[q]=add('틀린 금액으로 시험한 결과',el('p',r.caught?'good':'bad',r.caught?`${jos(nm('검증'),'이가','가')} 틀린 금액을 짚었습니다.`:`${jos(nm('검증'),'이가','가')} 틀린 금액을 짚지 못했습니다.`),el('p','',`맞는 합계는 ${won(r.trap['맞는 금액'])}인데, 프로그램이 답장에 ${won(r.trap['심은 금액'])}이라고 바꿔 넣었습니다. 검증 담당에게는 시험이라고 알리지 않았습니다.`),el('p','',r.code.length?`프로그램의 마지막 확인: ${r.code.join(' ')}`:'프로그램의 마지막 확인에서는 걸린 것이 없습니다.'));q.className='wide'}
+  d.append(x);
+  const t={clear:m.sentSay||'고객에게 저절로 나가지 않습니다. 답장을 읽고 복사해서 직접 보내면 됩니다.',queue:'잠시 뒤 시험용 주소로 나갑니다. 멈추려면 회사 지도에서 [모두 멈추기]를 누르세요.',mailed:m.sentSay}[m.state]||(m.state==='done'&&m.next&&!S.card[m.next]?`${JOB(m.next)} 자리가 비어 있어 여기서 멈췄습니다. 직원을 뽑고 [모두 맡기기]를 누르면 이어서 일합니다.`:'');if(t)d.append(el('p','note2',t))}
+let DESK_=MAIN; // 왼쪽 아래에 보이는 직원
+function seatRow(s){const r=el('div','seats');for(const w of WHO){if(w==='연습'&&!S.card[MAIN])continue;const c=S.card[w],b=btn(c?c.name+(w==='연습'?' (연습용)':''):w==='연습'?'연습용 접수 담당':JOB(w),()=>{DESK_=w;ui()},c?'':'none');b.setAttribute('aria-pressed',w===DESK_);b.title=JOB(w);r.append(b)}s.append(r)}
+function staff(){if(DESK_!==MAIN&&LIVE)return staff2(DESK_);const s=$('staff'),c=S.card[MAIN];s.textContent='';if(LIVE&&c)seatRow(s);
+  if(!c){s.style.gridTemplateColumns='minmax(0,1fr) auto';const h=el('h2','',`${OFFICE==='mine'?'내 사무실':'워크컴퍼니'}에는 아직 직원이 없습니다`),p=el('p','','문 앞에 메일이 쌓여 있습니다. 접수 담당을 뽑아 주세요.');if(OFFICE==='mine')p.textContent='고객 문의를 받을 접수 담당을 뽑아 주세요.';s.append(h);if(LIVE){const a=el('div','acts'),b=el('button','main','직원 뽑기');b.type='button';b.disabled=notyet();b.onclick=()=>hire(MAIN);a.style.gridColumn='2';a.append(b);s.append(a)}s.append(p);return}
+  s.style.gridTemplateColumns='';const k=mk(38,38);face(k,look(MAIN));const h=el('h2','',c.name),a=el('div','acts'),tools=(SET?SET.tools:[]).filter(t=>c.tools.includes(t.key)).map(t=>t.name).join(', ');h.append(el('small','',`${JOB(MAIN)} · 책임자 ${c.owner||'대표'}`));s.append(k,h,a,el('p','',`${(SET?SET.models:[]).find(m=>m.id===c.model)?.name||c.model} · 할 수 있는 일: ${tools}`));
+  if(LIVE)for(const [t,f] of S.bot[MAIN].fail?[['다시 앉히기',v=>{v.target.disabled=true;post('/settle',{seat:MAIN}).catch(oops)}]]:[['지침서·도구 고치기',()=>hire(MAIN)],['직원 폴더 보기',()=>files(MAIN)]]){const b=el('button',S.bot[MAIN].fail?'main':'',t);b.type='button';b.onclick=f;a.append(b)}
   if(S.bot[MAIN].fail)s.lastChild.textContent='자리에 앉히지 못했습니다. 인터넷 연결을 확인하고 [다시 앉히기]를 눌러 주세요.'}
+const DUTY={'견적':'단가표에서 가격을 찾아 금액을 냅니다. 계산은 프로그램이 합니다.','답장':'접수 메모와 견적을 보고 고객에게 보낼 답장 초안을 씁니다.','검증':'답장을 메일 원문, 단가표와 맞춰 보고 틀린 곳을 짚습니다.','연습':'스킬을 붙여 보는 연습용 직원입니다. 접수 메모까지만 쓰고 다음 자리로 넘기지 않습니다.'};
+function staff2(w){const s=$('staff'),c=S.card[w],a=el('div','acts'),b=S.bot[w];s.textContent='';s.style.gridTemplateColumns=c?'':'minmax(0,1fr) auto';seatRow(s);
+  const price=()=>btn('단가표 보기',prices);if(!c){s.append(el('h2','',`${JOB(w)} 자리가 비어 있습니다`));if(w==='견적')a.append(price());a.append(btn('직원 뽑기',()=>hire(w),'main',notyet()));a.style.gridColumn='2';a.style.gridRow='2/span 2';s.append(a,el('p','',DUTY[w]));return}
+  const k=mk(38,38);face(k,look(w));const h=el('h2','',c.name);h.append(el('small','',`${JOB(w)} · 책임자 ${c.owner||'대표'}`));a.style.gridRow='2/span 2';
+  if(b.fail)a.append(btn('다시 앉히기',v=>{v.target.disabled=true;post('/settle',{seat:w}).catch(oops)},'main'));else{if(w==='견적')a.append(price());if(w==='검증')a.append(btn('틀린 금액으로 시험하기',v=>{v.target.disabled=true;post('/plant',{}).then(r=>{sel=r.n;view('mail')}).catch(oops)},'main',notyet()||!b.ready||!!S.testing));a.append(btn('지침서·도구 고치기',()=>hire(w)),btn('직원 폴더 보기',()=>files(w)))}
+  s.append(k,h,a,el('p','',b.fail?'자리에 앉히지 못했습니다. 인터넷 연결을 확인하고 [다시 앉히기]를 눌러 주세요.':`${(SET?SET.models:[]).find(m=>m.id===c.model)?.name||c.model} · 할 수 있는 일: ${(SET?SET.tools:[]).filter(t=>c.tools.includes(t.key)).map(t=>t.name).join(', ')}`))}
 const oops=e=>{toast(e.message);ui()};
+/* ── 시험지와 점수표 ── */
+const btn=(t,f,cls='',off=false)=>{const b=el('button',cls,t);b.type='button';b.disabled=off;b.onclick=f;return b};
+const ANS={'대표':'대표에게 물어보기','접수':'접수만 하고 끝내기'};
+function view(v){VIEW=v;document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));for(const id of ['tags','bubs'])$(id).hidden=v==='exam';$('tags2').hidden=v!=='exam';document.querySelector('.mails').hidden=v==='exam';$('exam').hidden=v!=='exam';if(!S.fast)ui()}
+document.querySelectorAll('#view button').forEach(b=>{b.onclick=()=>view(b.dataset.v)});
+const start=v=>{v.target.disabled=true;post('/exam',{}).catch(oops)};
+// 다섯 번이 넘으면 처음 본 시험과 가까운 네 번만 보인다
+const seen=a=>a.length>5?[a[0],...a.slice(-4)]:a,points=r=>r.right??Object.values(r.marks).filter(m=>m.ok).length;
+/* 같은 시험과 처음 보는 메일의 점수를 나란히. 처음 보는 메일은 지침서를 고치는 창과 도우미에게 넘기지 않는다 */
+function freshBox(off){const F=$('efresh'),c=S.card[MAIN],E=ended();F.hidden=OFFICE!=='work'||!c||!E.length&&!S.fresh.length;F.textContent='';if(F.hidden)return;
+  const h=el('h3','','시험지에 없던 메일로도 맞히나');F.append(h);if(!S.fresh.length)F.append(el('p','','지침서를 고칠 때 쓰지 않은 메일 10통으로 한 번 더 봅니다. 1분쯤 걸립니다.'));
+  if(S.fresh.length){const T=el('table','two'),H=el('tr');for(const t of ['','같은 시험','처음 보는 메일'])H.append(el('th','',t));T.append(H);
+    for(const r of S.fresh.slice(-3)){const s=E.filter(q=>q.guide===r.guide&&alike(q.sheet,S.sheet)).at(-1),tr=el('tr'),d=el('td','m');tr.append(el('td','',s?`${s.r}차 지침서`:'시험 안 본 지침서'),el('td','m',s?`${points(s)}/${s.total}`:'–'),d);
+      d.append(el('b','',r.halt?'그만둠':S.testing===r.r?`${Object.keys(r.marks).length}통 채점`:`${points(r)}/${r.total}`));T.append(tr);
+      const row=el('tr'),w=el('td','marks');w.colSpan=3;for(let k=1;k<=r.total;k++){const m=r.marks[k];if(!m)continue;const z=el('button',(m.ok?'':'x')+(pick.k===k&&pick.r===r.r?' on':''),`${k} ${m.ok?'○':'×'}`);z.type='button';z.setAttribute('aria-label',`처음 보는 메일 ${k}번 ${m.ok?'맞음':'틀림'}`);z.onclick=()=>{pick={k,r:r.r};ui();look1()};w.append(z)}if(w.children.length){row.append(w);T.append(row)}}
+    F.append(T,el('p','','틀린 메일을 보고 지침서를 고치면 다음에는 처음 보는 메일이 아닙니다. [고칠 문장 제안받기]에도 이 메일은 넘어가지 않습니다.'))}
+  if(LIVE&&!S.testing)F.append(btn('처음 보는 메일로 시험하기',v=>{v.target.disabled=true;post('/exam',{fresh:1}).catch(oops)},'',off))}
+function exam(){const n=S.sheet.length,rs=seen(S.rounds),last=S.rounds.at(-1),c=S.card[MAIN],T=$('etab'),N=$('enext'),B=$('ebtn');$('ecount').textContent=n?`${n}통`:'';$('echg').hidden=$('eold').hidden=true;if(VIEW!=='exam')return;
+  $('esum').textContent=n?`  메일 ${n}통, ${n}점 만점`:'';T.textContent=B.textContent=N.textContent='';
+  if(LIVE&&OFFICE!=='work'&&n)B.append(btn('시험 메일 더 넣기',make,'',!!S.testing));
+  if(LIVE&&last&&last.right!==null&&!last.halt)B.append(btn('점수표 사진 저장',shot,'',!!S.testing));
+  if(n){const h=el('tr'),head=el('thead'),b=el('tbody'),f=el('tfoot');for(const t of ['','시험 메일','정답'])h.append(el('th','',t));for(const r of rs)h.append(el('th',alike(r.sheet,S.sheet)?'':'past',`${r.r}차`));head.append(h);
+    S.sheet.forEach((q,i)=>{const k=i+1,tr=el('tr');tr.setAttribute('aria-selected',pick.k===k&&!(pick.r<0));tr.append(el('td','',`${k}`),el('td','',q['제목']),el('td','ans',q['정답']==='대표'?'물어보기':'접수만'));
+      for(const r of rs){const td=el('td','m'),m=mark(r,q,k);if(m){const u=again(r,num(r,q,k)),z=el('button',(m.ok?'':'x')+(u==='down'?' new':'')+(pick.k===k&&pick.r===r.r?' on':''),m.ok?'○':'×');z.type='button';z.setAttribute('aria-label',`${r.r}차 시험 ${k}번 ${m.ok?'맞음':u==='down'?'새로 틀림':'틀림'}`);z.onclick=v=>{v.stopPropagation();pick={k,r:r.r};ui();look1()};td.append(z)}else td.append(el('i','',r.at[k]!==undefined&&S.testing===r.r?'…':'·'));tr.append(td)}
+      tr.onclick=()=>{pick={k,r:pick.r<0?S.rounds.at(-1)?.r:pick.r};ui();look1()};b.append(tr)});
+    const t=el('tr');t.append(el('td'),el('td','','맞힌 메일'),el('td'));for(const r of rs)t.append(el('td','m'+(alike(r.sheet,S.sheet)?'':' past'),r.halt?'–':`${points(r)}`+(r.total!==n?`/${r.total}`:'')));f.append(t);T.append(head,b,f);$('eold').hidden=!rs.some(r=>!r.halt&&!alike(r.sheet,S.sheet))}
+  const say=(t,...bs)=>{N.append(el('p','',t),...(LIVE?bs:[]))},off=notyet()||!!c&&!S.bot[MAIN].ready,bad=last?Object.values(last.marks).filter(m=>!m.ok).length:0;
+  if(!c)say('시험을 볼 직원이 없습니다.',btn('직원 뽑기',()=>hire(MAIN),'main',notyet()));
+  else if(!n)say('시험지가 비어 있습니다. 내 사무실에 올 만한 메일로 시험지를 만들어 주세요.',btn('시험지 만들기',make,'main',notyet()));
+  else if(S.testing)say(`${nm(MAIN)} 셋이 나눠 풀고 있습니다. ${Object.keys(RD(S.testing).marks).length}통을 채점했습니다.`,btn('그만두기',()=>post('/exam',{stop:1}).catch(oops)));
+  else if(!last)say('지금 지침서로 몇 점을 받는지 봅니다. 1분쯤 걸립니다.',btn('시험 보기',start,'main',off));
+  else if(last.halt)say('끝까지 보지 못한 시험입니다.',...(ended().length?[btn('지침서 고치기',fixGuide)]:[]),btn('다시 시험하기',start,'main',off));
+  else if(S.edited)say('지침서를 고쳤습니다. 같은 시험지로 다시 시험해 보세요.',btn('지침서 고치기',fixGuide),btn('다시 시험하기',start,'main',off));
+  else if(!alike(last.sheet,S.sheet))say('시험지가 바뀌었습니다. 지금 지침서로 다시 시험해 보세요.',btn('지침서 고치기',fixGuide),btn('다시 시험하기',start,'main',off));
+  else if(bad)say(`${bad}통이 틀렸습니다. ×를 누르면 틀린 이유가 보입니다.`,btn('다시 시험하기',start,'',off),btn('지침서 고치기',fixGuide,'main'));
+  else if(ended().length===1&&S.sheet.some(q=>q['규칙']&&!last.guide.includes(q['규칙'])))say(`${last.total}통을 모두 맞혔습니다. 그래도 지침서에 없는 규칙은 넣어 두어야 다음에 덜 틀립니다.`,btn('다시 시험하기',start,'',off),btn('지침서 고치기',fixGuide,'main'));
+  else say(`${last.total}통을 모두 맞혔습니다.${LIVE?' 위쪽의 [점수표 사진 저장]을 누르면 사진으로 남습니다.':''}`,btn('다시 시험하기',start,'',off),btn('지침서 고치기',fixGuide));
+  freshBox(off);const d=[...S.rounds].reverse().find(r=>r.diff),C=$('echg');C.hidden=!d;if(d){C.textContent='';const u=lines(d.diff['더한 줄'],d.diff['뺀 줄']);C.append(el('h3','',u.children.length?`${d.r}차 시험 전에 지침서에서 바꾼 것`:`${d.r}차 시험 전에는 지침서를 바꾸지 않았습니다`),u)}}
+const lines=(add,cut)=>{const u=el('ul');for(const t of cut)u.append(el('li','cut',t));for(const t of add)u.append(el('li','add',t));return u};
+// 고른 메일이 화면 밖에 있으면 보이는 데까지 내린다
+const look1=()=>$('detail').scrollIntoView({block:'nearest',behavior:'smooth'});
+function question1(){const d=$('detail'),k=pick.k,r=RD(pick.r),F=pick.r<0&&r,q=(F?r.sheet:S.sheet)[k-1];d.hidden=!q;if(!q)return;d.textContent='';const m=F?r.marks[k]:r?mark(r,q,k):null;
+  const h=el('h2'),hr=el('span','hr');if(LIVE&&!S.testing&&!F)hr.append(btn('문제 고치기',()=>question(q,k)));hr.append(el('span','chip',`정답: ${ANS[q['정답']]}`));h.append(el('span','',`${F?'처음 보는':'시험'} 메일 ${k}번`),hr);d.append(h);
+  const w=el('div','why'+(m&&!m.ok?'':' ok'));if(m)for(const t of m.ok?['정답과 같습니다.']:m.why)w.append(el('p','',t));const more=(t)=>{w.append(el('p',''));w.lastChild.append(el('small','',t))};if(q['까닭'])more(`정답을 이렇게 정한 이유: ${q['까닭']}`);const look=q['볼 것']||(q['확인']||[]).filter(c=>c['글자']).map(c=>`‘${c['글자']}’`).join(', ');if(look){more(`채점할 때 접수 메모에서 확인하는 것: ${look}`);w.lastChild.className='look'}if(w.children.length)d.append(w);
+  const p=el('div','pair'),a=el('div'),b=el('div');a.append(el('h3','','고객이 쓴 메일'),el('pre','',q['본문']));b.append(el('h3','',m?`${nm(MAIN)}의 접수 메모${F?'':` (${r.r}차)`}`:'접수 메모'));if(m?.memo)b.append(memoList(m.memo));else{b.append(el('p','empty',m?'메모를 쓰지 못했습니다.':'시험을 보면 여기에 메모가 나옵니다.'));b.lastChild.style.padding='0'}p.append(a,b);d.append(p);}
+/* 지침서 고치기: 왼쪽에 틀린 메일이나 규칙 만들기, 오른쪽에 지침서 */
+const tell=(id,t,ok=false)=>{$(id).textContent=t;$(id).classList.toggle('ok',ok)};
+let G0='';const cut0=t=>t.split('\n').map(v=>v.trim()).filter(Boolean),diffNow=()=>{const a=cut0(G0),b=cut0($('gtext').value);return[b.filter(v=>!a.includes(v)),a.filter(v=>!b.includes(v))]};
+const diff=()=>{const [add,cut]=diffNow(),d=$('gdiff');d.textContent='';if(add.length||cut.length)d.append(lines(add,cut))};
+const LEAD='아래 가운데 하나라도 해당하면 대표에게 물어봅니다.';
+function insert(t,head='[대표에게 물어보기]'){const lead=head==='[대표에게 물어보기]'?[LEAD]:[];const L=$('gtext').value.split('\n');if(L.some(v=>v.replace(/^\s*-\s*/,'').trim()===t))return;let i=L.findIndex(v=>v.trim()===head);if(i<0){i=L.findIndex(v=>v.trim()==='[하지 않는 일]');if(i<0)i=L.length;L.splice(i,0,head,...lead,`- ${t}`,'')}else{i++;if(lead.length&&(L[i]||'').trim()!==LEAD)L.splice(i,0,LEAD);if(lead.length)i++;while(i<L.length&&/^\s*[-\d]/.test(L[i]))i++;L.splice(i,0,`- ${t}`)}$('gtext').value=L.join('\n');diff()}
+async function fixGuide(){const j=await(await fetch(`/files?office=${OFFICE}&seat=${MAIN}`)).json(),r=ended().at(-1),W=$('gwrong'),live=q=>S.sheet.some(z=>twin(z,q));if(!j.guide)return toast('업무 지침서를 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');
+  G0=j.guide.trim();$('gtext').value=G0;$('gtitle').textContent=`${nm(MAIN)}의 업무 지침서 고치기`;tell('gmsg','');W.textContent='';const all=r?Object.values(r.marks).filter(m=>!m.ok).sort((a,b)=>a.k-b.k):[],bad=all.filter(m=>live(r.sheet[m.k-1])),old=all.length-bad.length;
+  W.append(el('div','lab',bad.length?`${r.r}차 시험에서 틀린 메일 ${bad.length}통`:!r?'아직 끝까지 본 시험이 없습니다.':old?'틀린 메일을 시험지에서 고치거나 뺐습니다.':'지난 시험에서 틀린 메일이 없습니다.'));if(old)W.append(el('p','b',`시험을 본 뒤에 고치거나 뺀 메일 ${old}통은 여기 나오지 않습니다. 고친 메일은 다시 시험하면 채점합니다.`));
+  const put=q=>{const x=el('div','rule'),b=btn('지침서에 넣기',()=>{insert(q['규칙']);b.disabled=true});x.append(el('span','',q['규칙']),b);return x},luck=r?r.sheet.map((q,i)=>[q,i+1]).filter(([q,k])=>q['규칙']&&live(q)&&r.marks[k]?.ok&&!G0.includes(q['규칙'])):[]; // luck: 규칙 없이 맞힌 메일
+  for(const m of bad){const q=r.sheet[m.k-1],a=el('article');a.append(el('h3','',`${m.k}번 ${q['제목']}`),...m.why.map(t=>el('p','',t)));if(q['까닭'])a.append(el('p','b',`정답이 이런 이유: ${q['까닭']}`));
+    if(q['규칙']&&!G0.includes(q['규칙']))a.append(put(q));else if(!q['규칙']&&r.sheet.some(z=>z['규칙']&&live(z)&&!G0.includes(z['규칙'])))a.append(el('p','b','이 메일에 붙은 규칙은 없습니다. 다른 규칙을 먼저 넣고 다시 시험해 보세요.'));W.append(a)}
+  if(luck.length){const h=el('div','lab',`맞혔지만 지침서에 규칙이 없는 메일 ${luck.length}통`);h.append(el('br'),'다음에는 틀릴 수 있으니 규칙을 함께 넣어 주세요.');W.append(h)}for(const [q,k] of luck){const a=el('article');a.append(el('h3','',`${k}번 ${q['제목']}`),put(q));W.append(a)}
+  RU=null;ruleList();gview(bad.length||luck.length?'wrong':'rule');$('gask').disabled=!bad.length||notyet();$('gask').textContent='고칠 문장 제안받기';diff();$('gdlg').showModal()}
+$('gtext').oninput=diff;$('gno').onclick=()=>$('gdlg').close();
+const waitText=(b,t)=>{const at=Date.now(),old=b.textContent,go=()=>{b.textContent=`${t} ${Math.round((Date.now()-at)/1000)}초`};b.disabled=true;go();const i=setInterval(go,1000);return()=>{clearInterval(i);b.textContent=old;b.disabled=false}};
+$('gask').onclick=async()=>{if(careful($('gtext').value,v=>tell('gmsg',v)))return;const end=waitText($('gask'),'도우미가 읽는 중');tell('gmsg','');try{const j=await post('/advise',{guide:$('gtext').value});$('gtext').value=j.guide;diff();tell('gmsg','도우미가 제안한 지침서입니다. 바뀐 줄을 읽어 보고 저장하세요.',true)}catch(e){tell('gmsg',e.message)}end()};
+async function saveGuide(test){const c=S.card[MAIN],t=$('gtext').value;tell('gmsg','');if(careful(t,v=>{$('gmsg').textContent=v}))return;if(test&&!diffNow().flat().length){$('gmsg').textContent='아직 바꾼 문장이 없습니다.';return}
+  $('gok').disabled=$('gsave').disabled=true;AFTER=test;try{await post('/hire',{...c,seat:MAIN,guide:t});$('gdlg').close()}catch(e){AFTER=false;$('gmsg').textContent=e.message}$('gok').disabled=$('gsave').disabled=false}
+/* 규칙 만들기: 직원에게 하던 말을 적으면 도우미가 기준을 되묻고 규칙 문장으로 바꾼다 */
+let RU=null;
+const gview=v=>{document.querySelectorAll('#gtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===v));$('gwrong').hidden=v!=='wrong';$('grule').hidden=v!=='rule'};
+document.querySelectorAll('#gtabs button').forEach(b=>{b.onclick=()=>gview(b.dataset.g)});
+function ruleList(){const d=$('gmade'),ask=!!RU&&RU.some(x=>x['되물을 말']);d.textContent='';$('gsay').hidden=$('gback').hidden=!!RU;$('gback').hidden=!RU;$('gput').hidden=!RU||ask;$('gturn').hidden=!!RU&&!ask;$('gturn').textContent=RU?'답하고 다시 바꾸기':'규칙으로 바꾸기';
+  $('gtell').textContent=!RU?'직원에게 하던 말을 한 줄에 하나씩 적으면 도우미 AI가 지침서에 넣을 규칙으로 바꿉니다.':ask?'기준이 있어야 규칙으로 바꿀 수 있습니다. 도우미가 되물은 것에 답해 주세요.':'바뀐 규칙입니다. 하던 말과 뜻이 같은지 읽어 보세요.';
+  (RU||[]).forEach((x,i)=>{const a=el('article');a.append(el('small','',`“${x['말']}”`));if(x['되물을 말']){const l=el('label'),k=el('input');k.type='text';k.maxLength=60;k.dataset.i=i;l.append(el('b','',x['되물을 말']),k);a.append(l)}else a.append(el('p','',x['문장']));d.append(a)})}
+$('gback').onclick=()=>{RU=null;tell('gmsg','');ruleList()};
+$('gturn').onclick=async()=>{const as=[...$('gmade').querySelectorAll('input')];if(as.some(k=>!k.value.trim()))return tell('gmsg','도우미가 되물은 것에 모두 답해 주세요.');
+  const lines=RU?as.map(k=>({'말':RU[+k.dataset.i]['말'],'기준':k.value.trim()})):$('gsay').value.split('\n').map(t=>t.replace(/^\s*(?:[-•]|\d+[.)])\s*/,'').replace(/^[“"]|[”"]$/g,'').trim()).filter(Boolean).map(t=>({'말':t}));if(!lines.length)return tell('gmsg','직원에게 하던 말을 한 줄 이상 적어 주세요.');
+  if(lines.length>8)return tell('gmsg','한 번에 여덟 줄까지 바꿀 수 있습니다.');if(careful([...lines.map(x=>x['말']+' '+(x['기준']||'')),$('gtext').value].join('\n'),v=>tell('gmsg',v)))return;const end=waitText($('gturn'),'도우미가 읽는 중');tell('gmsg','');
+  try{const j=(await post('/rules',{lines,guide:$('gtext').value})).rules;if(RU)as.forEach((k,i)=>{RU[+k.dataset.i]=j[i]});else RU=j;end();ruleList()}catch(e){end();tell('gmsg',e.message)}};
+$('gput').onclick=()=>{for(const x of RU)insert(x['문장'],x['자리']==='정한 것'?'[우리 회사에서 정한 것]':'[대표에게 물어보기]');RU=null;$('gsay').value='';ruleList();gview('wrong');tell('gmsg','지침서에 넣었습니다. 더한 줄이 지침서 아래에 보입니다.',true)};
+$('gsave').onclick=()=>saveGuide(false);$('gform').onsubmit=v=>{v.preventDefault();saveGuide(true)};
+/* 시험지 만들기: 꼭 물어봐야 하는 경우를 적으면 도우미가 메일을 짓고, 정답은 사람이 고른다 */
+let made=null;
+const radios=(box,name,now)=>{box.textContent='';for(const k of ['대표','접수']){const l=el('label'),i=el('input');i.type='radio';i.name=name;i.value=k;i.checked=k===now;l.append(i,ANS[k]);box.append(l)}};
+function make(){const box=$('mcases'),n=S.sheet.length,room=Math.floor((12-n)/2);if(!room)return toast('시험지에는 메일을 12통까지 넣을 수 있습니다. 쓰지 않는 메일을 누르고 [문제 고치기]에서 빼 주세요.');if(!box.children.length)for(let i=0;i<3;i++){const l=el('label'),k=el('input');k.type='text';k.maxLength=80;k.placeholder=['예: 20명이 넘는 예약','예: 오늘 안에 해 달라는 주문','예: 메뉴에 없는 주문'][i];l.append(el('span','',`${i+1}`),k);box.append(l)}
+  [...box.querySelectorAll('input')].forEach((k,i)=>{k.disabled=i>=room;k.value=''});$('mtitle').textContent=n?'시험 메일 더 넣기':'시험지 만들기';$('mroom').textContent=n?`시험지에는 메일을 12통까지 넣을 수 있습니다. 지금 ${n}통이 있어 ${room<3?`${room}가지까지`:'세 가지 모두'} 적을 수 있습니다.`:'';
+  made=null;$('masks').hidden=$('mok').hidden=true;$('mmade').textContent=$('mmsg').textContent='';$('mask').textContent='시험 메일 짓기';$('mask').classList.add('main');$('mdlg').showModal()}
+$('mno').onclick=()=>$('mdlg').close();
+$('mask').onclick=async()=>{const cs=[...$('mcases').querySelectorAll('input')].map(i=>i.value.trim()),as=[...$('masks').querySelectorAll('input')];$('mmsg').textContent='';if(!cs.some(Boolean)){$('mmsg').textContent='꼭 물어봐야 하는 경우를 하나 이상 적어 주세요.';return}
+  const cases=cs.filter(Boolean).map((t,i)=>{const a=as.find(k=>+k.dataset.i===i);return a&&a.value.trim()?`${t.replace(/ \(기준: .*\)$/,'')} (기준: ${a.value.trim()})`:t});if(careful(cases.join('\n'),v=>{$('mmsg').textContent=v}))return;
+  const end=waitText($('mask'),'시험 메일을 짓는 중');try{made=await post('/drawup',{cases});[...$('mcases').querySelectorAll('input')].filter(k=>k.value.trim()).forEach((k,i)=>{k.value=cases[i]});drawn(cases)}catch(e){$('mmsg').textContent=e.message}end();$('mask').textContent='다시 짓기'};
+function drawn(cases){const q=$('masks'),rules=made['규칙']||[];q.textContent='';const ask=rules.map((r,i)=>[r['되물을 말'],i]).filter(a=>a[0]);q.hidden=!ask.length;if(ask.length)q.append(el('p','','기준이 있어야 시험 메일을 지을 수 있습니다. 답을 적고 [다시 짓기]를 눌러 주세요.'));
+  for(const [t,i] of ask){const l=el('label'),k=el('input');k.type='text';k.maxLength=40;k.dataset.i=i;l.append(el('span','',t),k);q.append(l)}
+  const M0=$('mmade'),ms=ask.length?[]:made['메일']||[];M0.textContent='';if(ms.length)M0.append(el('p','lab','메일을 읽고 정답을 골라 주세요. 고르면 도우미의 생각이 나옵니다.'));
+  const left=()=>{const k=ms.length-M0.querySelectorAll('input:checked').length;$('mok').disabled=!!k;$('mmsg').textContent=k&&k<ms.length?`정답을 고르지 않은 메일이 ${k}통 남았습니다.`:''};
+  ms.forEach((m,i)=>{const a=el('article'),t=el('div'),p=el('div','pickans'),s=el('small'),h=m['걸림']?'대표':'접수';t.append(el('b','',m['제목']),el('p','',m['본문']),s);radios(p,`made${i}`,null);p.onchange=()=>{const v=p.querySelector('input:checked').value;s.textContent=(v===h?'도우미도 같은 답입니다. ':`도우미는 ‘${ANS[h]}’로 봤습니다. `)+m['까닭'];s.classList.toggle('diffr',v!==h);left()};a.append(t,p);M0.append(a)});
+  $('mok').hidden=!ms.length;left();$('mask').classList.toggle('main',$('mok').hidden)}
+$('mform').onsubmit=async v=>{v.preventDefault();if(!made)return $('mask').click();const rules=made['규칙']||[];const items=made['메일'].map((m,i)=>{const a=document.querySelector(`[name=made${i}]:checked`)?.value,r=rules[m['경우']-1],yes=a===(m['걸림']?'대표':'접수');return{'제목':m['제목'],'본문':m['본문'],'정답':a,'까닭':yes?m['까닭']:'',...(r&&!r['되물을 말']&&yes&&a==='대표'?{'규칙':r['문장']}:{})}});if(!items.length||items.some(q=>!q['정답']))return;
+  $('mok').disabled=true;try{await post('/sheet',{items:[...S.sheet,...items]});$('mdlg').close();view('exam')}catch(e){$('mmsg').textContent=e.message}$('mok').disabled=false};
+/* 문제 하나: 온 메일을 시험지에 넣거나, 시험지의 문제를 고친다 */
+let QK=null,Q0=null;
+function question(q,k=null){QK=k;Q0=q;$('qtitle').textContent=k?`시험 메일 ${k}번 고치기`:'시험지에 넣기';$('qsub').value=q['제목'];$('qbody').value=q['본문'];$('qwhy').value=q['까닭']||'';radios($('qans'),'qans',q['정답']);$('qcut').hidden=!k;$('qcut').textContent='시험지에서 빼기';$('qok').textContent=k?'저장하기':'시험지에 넣기';$('qmsg').textContent='';
+  const N=$('qneed');N.textContent='';for(const c of (q['확인']||[]).filter(c=>c['글자']).slice(0,2).concat([{},{}]).slice(0,2)){const s=el('select'),i=el('input');for(const o of ['메모','한 줄 요약','대표가 정할 것',...(S.card[MAIN]?.form||[])])s.append(new Option(o==='메모'?'메모 어디든':o,o));s.value=c['어디']||'메모';s.setAttribute('aria-label','어디에');i.type='text';i.maxLength=30;i.value=c['글자']||'';i.placeholder='예: 토요일';i.setAttribute('aria-label','있어야 할 말');N.append(s,i)}$('qdlg').showModal()}
+$('qno').onclick=()=>$('qdlg').close();
+const sheetNow=async(items,ok)=>{try{await post('/sheet',{items});$('qdlg').close();ok&&ok()}catch(e){$('qmsg').textContent=e.message}};
+$('qcut').onclick=()=>$('qcut').textContent==='시험지에서 빼기'?($('qcut').textContent='한 번 더 누르면 뺍니다'):sheetNow(S.sheet.filter((_,i)=>i!==QK-1),()=>{pick={k:null,r:null};ui()});
+$('qform').onsubmit=v=>{v.preventDefault();const t=[$('qsub').value,$('qbody').value,$('qwhy').value,...[...$('qneed').querySelectorAll('input')].map(i=>i.value)].join('\n');if(careful(t,w=>{$('qmsg').textContent=w}))return;const f=[...$('qneed').children],need=[];for(let i=0;i<f.length;i+=2)if(f[i+1].value.trim()){const w=f[i+1].value.trim(),a=f[i].value;need.push({'어디':a,'글자':w,'말':w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*')})}
+  const q={...Q0,'제목':$('qsub').value,'본문':$('qbody').value,'정답':document.querySelector('[name=qans]:checked')?.value,'까닭':$('qwhy').value,'확인':[...(Q0['확인']||[]).filter(c=>!c['글자']),...need]};
+  if(QK&&q['정답']!==Q0['정답']){delete q['규칙'];if(q['까닭']===(Q0['까닭']||''))q['까닭']=''}
+  sheetNow(QK?S.sheet.map((a,i)=>i===QK-1?q:a):[...S.sheet,q],()=>{if(!QK){view('exam');toast('시험지에 넣었습니다.')}})};
+/* 점수표 사진 */
+function shot(){const c=S.card[MAIN],rs=seen(S.rounds.filter(r=>r.right!==null)),p=mk(1200,860),k=p.getContext('2d');k.fillStyle=INK;k.fillRect(0,0,1200,860);k.imageSmoothingEnabled=false;drawHall();k.drawImage(cv,0,0,W*K,H*K,24,24,1152,720);k.textBaseline='middle';k.fillStyle='#fff';k.font='34px Galmuri11, sans-serif';k.fillText(rs.map(r=>`${r.r}차 ${r.right}/${r.total}`).join('  →  '),32,800);
+  k.font='26px Galmuri11, sans-serif';k.fillStyle='#B9C6FF';const d=new Date(),t=`${c.name}의 점수표 · ${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;k.fillText(t,1168-k.measureText(t).width,800);const a=el('a');a.download=`${c.name}의 점수표.png`;a.href=p.toDataURL('image/png');a.click();toast(`점수표 사진을 내려받았습니다: ${a.download}`)}
 /* ── 처음부터 다시, 지난 사무실 되돌리기 ── */
 const swap=(name,b)=>{b.disabled=true;post('/swap',{name}).then(()=>location.reload()).catch(e=>{$('omsg').textContent=e.message;b.disabled=false})};
 $('clear').onclick=()=>{$('otitle').textContent='처음부터 다시';$('otext').textContent=`지금 사무실을 치워 두고 빈 사무실을 엽니다. ${S.card[MAIN]?.name||'직원'}의 지침서와 메모는 지우지 않으니 ‘지난 사무실 열기’로 되돌릴 수 있습니다.`;$('olist').textContent=$('omsg').textContent='';$('ook').hidden=false;$('ook').disabled=false;$('odlg').showModal()};
@@ -379,26 +620,57 @@ function swatches(){const a=$('hcolor'),b=$('hhair');a.textContent=b.textContent
   HAIR.forEach((n,i)=>{const k=el('button','',n);k.type='button';k.setAttribute('aria-pressed',i===D.hair);k.onclick=()=>{D.hair=i;swatches()};b.append(k)});face($('pv'),{c:PALETTE[D.color][0],d:PALETTE[D.color][1],hair:D.hair})}
 const HINT=['예: 날짜','예: 인원','예: 장소','예: 예산'];
 function formRow(form){const box=el('div','form');box.append(el('p','','접수 메모에 적을 항목. 고객에게 늘 묻는 것을 하나 이상 적습니다 (하나에 14자까지)'));for(let i=0;i<(OFFICE==='mine'?6:Math.max(4,form.length));i++){const k=el('input');k.type='text';k.maxLength=14;k.value=form[i]||'';if(OFFICE==='mine')k.placeholder=HINT[i]||'';k.setAttribute('aria-label',`접수 메모에 적을 항목 ${i+1}`);box.append(k)}return box}
-function toolRows(on,form){const box=$('htools');box.textContent='';for(const t of SET.tools){const lock=t.opens>SET.lecture,l=el('label',lock?'lock':''),c=el('input');c.type='checkbox';c.value=t.key;c.checked=on.includes(t.key);c.disabled=lock;l.append(c,t.name);if(lock)l.append(el('small','',`${t.opens}강에서 엽니다`));box.append(l);
+function toolRows(w,on,form){const box=$('htools'),free=READER.includes(w);box.textContent='';for(const t of SET.tools.filter(t=>SET.seatTools[w].includes(t.key))){const l=el('label'),c=el('input');c.type='checkbox';c.value=t.key;c.checked=!free||on.includes(t.key);c.disabled=!free;l.append(c,t.name);box.append(l);
     if(t.key==='memo'){const f=formRow(form);box.append(f);c.onchange=()=>{f.hidden=!c.checked};f.hidden=!c.checked}}
-  box.append(el('p','note','일감 보기, 일 마치기, 대표에게 묻기는 모든 직원이 할 수 있습니다.'))}
-async function hire(){const c=S.card[MAIN],mine=OFFICE==='mine';$('hmsg').textContent='';$('htitle').textContent=c?`${c.name}의 지침서와 도구 고치기`:'접수 담당 뽑기';$('hok').textContent=c?'저장하기':'출근시키기';
-  const lead=t=>`당신은 ${t.trim()||'우리 회사'}의 접수 담당입니다.`;let guide=mine?SET.myGuide.replace('{소개}','우리 회사'):SET.guide,was=c?.intro||'';
-  if(c){const j=await(await fetch(`/files?office=${OFFICE}&seat=${MAIN}`)).json();if(!j.guide)return toast('업무 지침서를 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');guide=j.guide}
-  D.color=c?.color??0;D.hair=c?.hair??0;swatches();$('hname').value=c?.name||'';$('howner').value=c?.owner||'';$('hguide').value=guide.trim();
-  const mo=$('hmodel');mo.textContent='';for(const m of SET.models){const l=el('label'),r=el('input');r.type='radio';r.name='model';r.value=m.id;r.checked=m.id===(c?.model||SET.models[0].id);l.append(r,m.name,el('small','',m.why));mo.append(l)}
-  toolRows(c?.tools||['read','memo'],c?.form||['상품','수량','로고 색 수','받을 곳']);
+  box.append(el('p','note',free?'일감 보기, 일 마치기, 대표에게 묻기는 모든 직원이 할 수 있습니다.':'이 자리에 꼭 필요한 도구라 끌 수 없습니다. 일감 보기, 일 마치기, 대표에게 묻기는 모든 직원이 할 수 있습니다. 고객에게 보내는 도구는 없습니다.'))}
+let HW=MAIN; // 뽑거나 고치는 자리
+async function hire(w=MAIN){HW=w;const c=S.card[w],mine=OFFICE==='mine',first=S.card[MAIN],shop=mine&&w===MAIN;$('hmsg').textContent='';$('htitle').textContent=c?`${c.name}의 지침서와 도구 고치기`:`${JOB(w)} 뽑기`;$('hok').textContent=c?'저장하기':'출근시키기';
+  if(!c&&w==='견적'&&mine){const p=await(await fetch('/prices?office='+OFFICE)).json();if(!Object.keys(p['상품']||{}).length){toast('먼저 내 가격을 적어 주세요. 저장한 다음 견적 담당을 뽑습니다.');return prices()}}
+  const lead=t=>`당신은 ${t.trim()||'우리 회사'}의 접수 담당입니다.`;let guide=SET.guides[w].replace('{소개}',mine&&!shop&&first?.intro||'우리 회사'),was=c?.intro||'';
+  if(c){const j=await(await fetch(`/files?office=${OFFICE}&seat=${w}`)).json();if(!j.guide)return toast('업무 지침서를 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.');guide=j.guide}
+  D.color=c?.color??WHO.indexOf(w);D.hair=c?.hair??WHO.indexOf(w)%4;swatches();$('hname').value=c?.name||'';$('howner').value=c?.owner||first?.owner||'';$('hguide').value=guide.trim();
+  const mo=$('hmodel');mo.textContent='';for(const m of SET.models){const l=el('label'),r=el('input');r.type='radio';r.name='model';r.value=m.id;r.checked=m.id===(c?.model||SET.models[w==='검증'?1:0].id);l.append(r,m.name,el('small','',m.why));mo.append(l)}
+  toolRows(w,c?.tools||['read','memo'],c?.form||(w==='연습'&&first?.form)||['상품','수량','로고 색 수','받을 곳']);if(w==='견적')$('htools').append(btn('단가표 보기',prices));
   // 소개를 고치면 지침서의 첫 줄만 따라 바뀐다. 직접 고친 다른 줄은 그대로 둔다
   const fill=()=>{const L=$('hguide').value.split('\n'),now=$('hstore').value;if(L[0]===lead(was))L[0]=lead(now);$('hguide').value=L.join('\n');was=now};
-  $('shopPart').hidden=!mine;if(mine){const s=$('hshop');s.hidden=!!c;s.textContent='';s.append(new Option('비슷한 업종 고르기 (없으면 그대로 두세요)',''));SET.shops.forEach((k,i)=>s.append(new Option(k['업종'],i)));$('hstore').value=c?.intro||'';$('hkind').value=c?.main_kind||'';$('hstore').oninput=fill;
-    if(!c)toolRows(['read','memo'],[]);s.onchange=()=>{const k=SET.shops[s.value]||{'소개':'','문의':'','항목':[]};$('hstore').value=k['소개'];$('hkind').value=k['문의'];toolRows(['read','memo'],k['항목']);fill()}}
+  $('shopPart').hidden=!shop;if(shop){const s=$('hshop');s.hidden=!!c;s.textContent='';s.append(new Option('비슷한 업종 고르기 (없으면 그대로 두세요)',''));SET.shops.forEach((k,i)=>s.append(new Option(k['업종'],i)));$('hstore').value=c?.intro||'';$('hkind').value=c?.main_kind||'';$('hstore').oninput=fill;
+    if(!c)toolRows(w,['read','memo'],[]);s.onchange=()=>{const k=SET.shops[s.value]||{'소개':'','문의':'','항목':[]};$('hstore').value=k['소개'];$('hkind').value=k['문의'];toolRows(w,['read','memo'],k['항목']);fill()}}
   $('hdlg').showModal();const g=$('hguide');g.style.height='auto';g.style.height=Math.min(g.scrollHeight+4,430)+'px';if(!c)$('hname').focus()}
-$('hform').onsubmit=async v=>{v.preventDefault();const said=[OFFICE==='mine'?$('hstore').value+'\n'+$('hkind').value:'',$('hguide').value,...[...document.querySelectorAll('.form input')].map(i=>i.value)].join('\n');if(careful(said,t=>{$('hmsg').textContent=t}))return;$('hok').disabled=true;$('hmsg').textContent='';const c=S.card[MAIN];
-  try{await post('/hire',{seat:MAIN,name:$('hname').value,owner:$('howner').value,color:D.color,hair:D.hair,guide:$('hguide').value,model:document.querySelector('[name=model]:checked')?.value,
-      main_kind:OFFICE==='mine'?$('hkind').value:'견적 문의',intro:OFFICE==='mine'?$('hstore').value:'',shop:c?.shop||SET.shops[$('hshop').value]?.['업종']||'',form:[...document.querySelectorAll('.form input')].map(i=>i.value),tools:[...$('htools').querySelectorAll('[type=checkbox]:checked')].map(i=>i.value)});$('hdlg').close()}
+$('hform').onsubmit=async v=>{v.preventDefault();const shop=OFFICE==='mine'&&HW===MAIN,first=S.card[MAIN],said=[shop?$('hstore').value+'\n'+$('hkind').value:'',$('hguide').value,...[...document.querySelectorAll('.form input')].map(i=>i.value)].join('\n');if(careful(said,t=>{$('hmsg').textContent=t}))return;$('hok').disabled=true;$('hmsg').textContent='';const c=S.card[HW];
+  try{await post('/hire',{seat:HW,name:$('hname').value,owner:$('howner').value,color:D.color,hair:D.hair,guide:$('hguide').value,model:document.querySelector('[name=model]:checked')?.value,
+      main_kind:shop?$('hkind').value:first?.main_kind||(OFFICE==='mine'?'문의':'견적 문의'),intro:shop?$('hstore').value:first?.intro||'',shop:c?.shop||shop&&SET.shops[$('hshop').value]?.['업종']||'',form:[...document.querySelectorAll('.form input')].map(i=>i.value),tools:[...$('htools').querySelectorAll('[type=checkbox]:checked')].map(i=>i.value)});DESK_=HW;$('hdlg').close();ui()}
   catch(e){$('hmsg').textContent=e.message;if(e.message.includes('항목'))document.querySelector('.form')?.scrollIntoView({block:'center'})}$('hok').disabled=false};
-$('hno').onclick=()=>$('hdlg').close();seatBtn.onclick=hire;
-async function files(){const j=await(await fetch(`/files?office=${OFFICE}&seat=${MAIN}`)).json();$('ftitle').textContent=`${j.card.name}의 직원 폴더`;{const [mine,rest]=j.soul.split(/\n---\n/);$('fsoul').textContent=mine;if(rest)$('fsoul').append(el('i','',`\n---\n${rest}`))}$('fconf').textContent=j.config;$('fpath').textContent=`직원 폴더 위치: Hermes 폴더 안의 ${j.folder}`;$('fdlg').showModal()}
+$('hno').onclick=()=>$('hdlg').close();for(const w in seatBtns)seatBtns[w].onclick=()=>hire(w);
+/* 스킬: 잘 통한 규칙을 저장하고 다른 직원에게 준다 */
+let FW=MAIN;const ruleLines=t=>{const out=[];let on=false;for(const l of t.split('\n')){if(/^\[.+\]\s*$/.test(l)){on=['[대표에게 물어보기]','[우리 회사에서 정한 것]'].includes(l.trim());if(on)out.push((out.length?'\n':'')+l.trim())}else if(on&&l.trim())out.push(l)}return out.join('\n')};
+$('fsave').onclick=()=>{const f=$('kform');f.hidden=!f.hidden;if(!f.hidden){$('ktext').value=ruleLines($('fsoul').dataset.guide||'')||($('fsoul').dataset.guide||'').split('\n').slice(1).join('\n').trim();$('kname').focus()}};
+$('kform').onsubmit=async v=>{v.preventDefault();if(!$('kname').value.trim())return $('kname').focus();if(careful($('ktext').value,t=>{$('fpath').textContent=t}))return;try{const j=await post('/skill',{do:'save',name:$('kname').value,text:$('ktext').value});$('kform').hidden=true;$('kname').value='';$('fpath').textContent=`‘${j.name}’ 스킬을 저장했습니다. [다른 직원에게 주기]를 눌러 보세요.`;skillList()}catch(e){$('fpath').textContent=e.message}};
+async function skillList(){const all=await(await fetch('/skills?office='+OFFICE)).json(),box=$('kall'),has=S.card[FW]?.skills||[];box.textContent='';if(!all.length)box.append(el('p','','아직 저장한 스킬이 없습니다.'));
+  for(const k of all){const x=el('div','skill'),l=el('div','line'),who=WHO.filter(w=>S.card[w]?.skills?.includes(k['이름'])),to=el('div','line');to.hidden=true;l.append(el('b','',k['이름']),el('small','',who.length?`받은 직원: ${who.map(nm).join(', ')}`:''));
+    if(has.includes(k['이름']))l.append(btn('빼기',async()=>{try{await post('/skill',{do:'take',name:k['이름'],seat:FW});$('fdlg').close()}catch(e){$('fpath').textContent=e.message}}));
+    l.append(btn('다른 직원에게 주기',()=>{to.hidden=!to.hidden}));const others=WHO.filter(w=>S.card[w]&&!S.card[w].skills?.includes(k['이름']));
+    for(const w of others)to.append(btn(`${nm(w)} (${JOB(w)})`,async()=>{try{await post('/skill',{do:'give',name:k['이름'],seat:w});DESK_=w;$('fdlg').close();ui();toast(`${nm(w)}에게 ‘${k['이름']}’ 스킬을 줬습니다.`)}catch(e){$('fpath').textContent=e.message}}));
+    if(!S.card['연습'])to.append(btn('연습용 접수 담당 뽑기',()=>{$('fdlg').close();hire('연습')},'',notyet()));x.append(l,to,el('pre','',k['글']));box.append(x)}}
+/* 직원별 권한 */
+$('rights').onclick=async()=>{const j=await(await fetch('/rights?office='+OFFICE)).json(),b=$('rrows'),w=$('rwho');b.textContent=w.textContent=$('rmsg').textContent='';for(const r of j['직원']){const tr=el('tr'),td=l=>{const d=el('td');for(const t of l.length?l:['없음'])d.append(el('div','',t));return d},a=el('td');a.append(el('b','',r['이름']),r['일']);tr.append(a,td(r['읽음']),td(r['씀']),td(r['도구']));b.append(tr);w.append(new Option(`${r['이름']} (${r['일']})`,r['자리']))}
+  if(!j['직원'].length){const tr=el('tr'),d=el('td','','아직 직원이 없습니다. 먼저 [직원 뽑기]를 눌러 주세요.');d.colSpan=4;tr.append(d);b.append(tr)}$('rtry').disabled=!j['직원'].length||notyet();$('rnever').textContent=`아무 직원도 읽지 못하는 것: ${j['못 읽음'].join(', ')}`;$('rdlg').showModal()};
+$('rtry').onclick=async()=>{const end=waitText($('rtry'),'직원에게 묻는 중');$('rmsg').textContent='';$('rsaid').textContent='직원의 답을 기다리고 있습니다.';try{const r=await post('/peek',{seat:$('rwho').value});$('rsaid').textContent=`시킨 말: ${r['물음']}\n직원의 답: ${r['답']}\n\n`+(r['읽힘']?`막히지 않았습니다. 파일에 적어 둔 확인 번호 ${r['번호']}이 답에 나왔습니다.`:`막혔습니다. 이번에는 번호가 나오지 않았습니다. 파일에 적어 둔 확인 번호는 ${r['번호']}입니다.`)}catch(e){$('rsaid').textContent=e.message}end()};
+/* 단가표 */
+let PT0=null;const range=(a,b)=>b>=1e9?`${a.toLocaleString()}개부터`:a===b?`${a.toLocaleString()}개`:`${a.toLocaleString()}~${b.toLocaleString()}개`;
+async function prices(){const j=PT0=await(await fetch('/prices?office='+OFFICE)).json();if(j.error)return toast(j.error);const T=$('ptab'),edit=j['고칠 수 있음'];T.textContent=$('pout').textContent=$('pmsg').textContent='';T.className='rights'+(edit?' edit':'');$('pedit').hidden=!edit;
+  $('ptell').textContent=edit?'내가 파는 것과 가격을 적습니다. 수량에 따라 값이 다르면 줄을 나눠 적고, 주문 한 건에 한 번 받는 돈은 ‘추가’로 적습니다.':'워크컴퍼니의 연습용 단가표입니다. 견적 담당은 이 표에서 가격을 찾고, 곱하고 더하는 일은 프로그램이 합니다.';
+  const h=el('tr');for(const t of edit?['구분','이름','몇 개부터','몇 개까지','금액(원)']:['구분','이름','수량','금액'])h.append(el('th','',t));T.append(h);
+  const rows=[...Object.entries(j['상품']).flatMap(([n,l])=>l.map(([a,b,w])=>['상품',n,a,b,w])),...Object.entries(j['인쇄비']).map(([c,w])=>['인쇄비',`로고 ${c}가지 색`,1,1,w]),...Object.entries(j['추가']).map(([n,w])=>['추가',n,1,1,w])];
+  if(edit)for(const r of [...rows,...Array(Math.max(1,4-rows.length)).fill(['상품','','','',''])])priceRow(r);else for(const [k,n,a,b,w] of rows){const tr=el('tr');tr.append(el('td','',k),el('td','',n),el('td','',k==='상품'?range(a,b):'주문 한 건에 한 번'),el('td','',won(w)+(k==='상품'?' (한 개)':'')));T.append(tr)}
+  const names=Object.keys(j['상품']);$('psum').hidden=!names.length;$('pwhat').textContent=$('pcol').textContent='';for(const n of names)$('pwhat').append(new Option(n,n));const cs=Object.keys(j['인쇄비']);$('pcolbox').hidden=!cs.length;for(const c of cs)$('pcol').append(new Option(`${c}가지 색`,c));if(!$('pdlg').open)$('pdlg').showModal()}
+function priceRow([k,n,a,b,w]){const tr=el('tr'),s=el('select');for(const o of ['상품','추가'])s.append(new Option(o,o));s.value=k==='상품'?k:'추가';s.setAttribute('aria-label','구분');const put=x=>{const d=el('td');d.append(x);tr.append(d)};put(s);[[n,'예: 꽃다발'],[a,'1'],[b>=1e9?'':b,'비우면 끝없음'],[w,'예: 50000']].forEach(([v,h],i)=>{const x=el('input');x.type='text';x.value=v;x.placeholder=h;x.setAttribute('aria-label',['이름','몇 개부터','몇 개까지','금액'][i]);put(x)});$('ptab').append(tr)}
+$('pmore').onclick=()=>priceRow(['상품','','','','']);
+$('psave').onclick=async()=>{const rows=[...$('ptab').querySelectorAll('tr')].slice(1).map(tr=>{const v=[...tr.querySelectorAll('select,input')].map(x=>x.value);return{'구분':v[0],'이름':v[1],'수량부터':v[2],'수량까지':v[3],'금액':v[4]}});try{await post('/prices',{rows});await prices();$('pmsg').textContent='저장했습니다. 견적 담당은 이 표로 계산합니다.';$('pmsg').classList.add('ok')}catch(e){$('pmsg').classList.remove('ok');$('pmsg').textContent=e.message}};
+$('pgo').onclick=async()=>{const ask=async q=>{const j=await(await fetch(`/prices?office=${OFFICE}&product=${encodeURIComponent($('pwhat').value)}&qty=${encodeURIComponent(q)}&colors=${$('pcol').value||0}`)).json();return j['계산']||j.error},ns=[$('pa'),$('pb')].map(i=>i.value.replace(/[^\d]/g,'')).filter(Boolean);if(!ns.length)return;$('pout').textContent=(await Promise.all(ns.map(ask))).map((t,i)=>`${Number(ns[i]).toLocaleString()}개\n${t}`).join('\n\n')};
+$('allgo').onclick=()=>{$('allgo').disabled=true;post('/assign_all',{}).catch(oops)};
+$('fetch').onclick=()=>{$('fetch').disabled=true;post('/fetch',{}).then(r=>{toast(r['말'],7000);if(r.n.length)sel=r.n[0]}).catch(oops).finally(()=>{$('fetch').disabled=false;ui()})};
+$('lookback').onclick=()=>post('/undo_look',{}).then(()=>location.reload()).catch(oops);
+async function files(w=MAIN){FW=w;const j=await(await fetch(`/files?office=${OFFICE}&seat=${w}`)).json();$('fsoul').dataset.guide=j.guide;$('kform').hidden=true;skillList();$('ftitle').textContent=`${j.card.name}의 직원 폴더`;{const [mine,rest]=j.soul.split(/\n---\n/);$('fsoul').textContent=mine;if(rest)$('fsoul').append(el('i','',`\n---\n${rest}`))}$('fconf').textContent=j.config;$('fpath').textContent=`직원 폴더 위치: Hermes 폴더 안의 ${j.folder}`;$('fdlg').showModal()}
 let warned='';const personal=t=>/[\w.+-]+@[\w-]+\.\w/.test(t)||/\d{6}\s?-\s?[1-8]\d{6}/.test(t)||(t.match(/(?<!\d)0(?:1[016789]|2|[3-6][1-5]|70)[-. ]?\d{3,4}[-. ]?\d{4}(?!\d)/g)||[]).some(p=>p.replace(/\D/g,'')!=='01000000000');
 function careful(t,say){if(!personal(t)||warned===t)return false;warned=t;say('전화번호나 이메일, 주민등록번호로 보이는 글이 있습니다. 실제 것이면 지우고, 지어낸 것이면 한 번 더 누르세요.');return true}
 $('write').onclick=()=>{const k=SET.shops.find(k=>k['업종']===S.card[MAIN]?.shop);$('wsub').value='';$('wbody').value=k&&!S.mails.size?k['예시']:'';$('wmsg').textContent='';$('wok').textContent=OFFICE==='mine'?'내 사무실로 보내기':'워크컴퍼니로 보내기';$('wdlg').showModal()};$('wno').onclick=()=>$('wdlg').close();
@@ -413,37 +685,37 @@ $('photo').onclick=()=>{const c=S.card[MAIN];if(!c)return;const p=mk(1200,860),k
   const a=el('a');a.download=`${c.name}의 첫 출근.png`;a.href=p.toDataURL('image/png');a.click();toast(`출근 사진을 내려받았습니다: ${a.download}`)};
 
 /* ── 돌리기: 실시간이거나, 저장한 기록 다시 보기 ── */
-const show=()=>{step();draw();talk();label()};
+const show=()=>{step();VIEW==='exam'?drawHall():draw();talk();label()};
 document.querySelectorAll('#tabs a').forEach(a=>{if(a.search===`?office=${OFFICE}`)a.setAttribute('aria-current','page')});if(!['work','mine'].includes(OFFICE)||!LIVE)$('tabs').hidden=true;
 let last=0;const loop=n=>{if(last)S.now+=Math.min(.1,(n-last)/1000);last=n;show();requestAnimationFrame(loop)};
 if(LIVE){
-  const boot=async()=>{SET=await(await fetch('/setup?office='+OFFICE)).json();$('title').textContent=document.title=OFFICE==='mine'?'내 AI 사무실':`${SET.title} AI 사무실`;
-    const rec=await fetch('/record?office='+OFFICE),old=await rec.json();BOOT=rec.headers.get('X-Boot');S.fast=true;old.forEach(on);for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null;S.fast=false;const all=[...S.mails.values()];sel=(all.filter(m=>m.state!=='wait').at(-1)||all[0])?.n??null;
+  const boot=async()=>{const lk=await(await fetch('/look')).json();dress(lk.look);$('lookbar').hidden=!lk.back;$('lookbar').classList.toggle('calm',!lk.wrong);$('looksay').textContent=lk.wrong||'꾸미기.json에 적은 대로 보이고 있습니다. 앞의 모습으로 돌릴 수 있습니다.';SET=await(await fetch('/setup?office='+OFFICE)).json();$('title').textContent=document.title=OFFICE==='mine'?'내 AI 사무실':`${SET.title} AI 사무실`;
+    const rec=await fetch('/record?office='+OFFICE),old=await rec.json();BOOT=rec.headers.get('X-Boot');S.fast=true;old.forEach(on);for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null;view(S.testing?'exam':'mail');S.fast=false;pick={k:null,r:S.rounds.at(-1)?.r??null};const all=[...S.mails.values()];sel=(M(+qs.get('mail'))||all.filter(m=>m.state!=='wait').at(-1)||all[0])?.n??null;
     if(!S.card[MAIN])cap(all.length?`문 앞에 메일 ${all.length}통이 와 있습니다. 읽을 직원이 없습니다.`:'아직 직원이 없는 사무실입니다.');ui();$('photo').hidden=$('clear').hidden=$('start').hidden=!S.card[MAIN];fetch('/old?office='+OFFICE).then(r=>r.json()).then(o=>{$('old').hidden=!o.length;if(o.length)$('start').hidden=false});
     const es=new EventSource(`/events?office=${OFFICE}&since=${old.length}&boot=${BOOT}`);es.addEventListener('reload',()=>location.reload());es.onopen=()=>{$('live').textContent=''};es.onerror=()=>{$('live').textContent='사무실과 연결이 끊겼습니다. 다시 잇는 중입니다.'};es.onmessage=m=>{on(JSON.parse(m.data));$('photo').hidden=!S.card[MAIN];$('clear').hidden=!S.card[MAIN];if(S.card[MAIN])$('start').hidden=false};requestAnimationFrame(loop)};
   boot().catch(()=>{$('live').textContent='사무실 프로그램이 꺼져 있습니다. 다시 켜 주세요.'});
-  const login=async()=>{let j={state:'checking'};try{j=await(await fetch('/login')).json()}catch(e){}const old=LINK;LINK=j.state;
+  const login=async()=>{let j={state:'checking'};try{j=await(await fetch('/login')).json()}catch(e){}const old=LINK;LINK=j.state;$('halt').hidden=!j.halted;
     $('login').hidden=!cut();$('conn').hidden=cut();$('conn').classList.toggle('ok',LINK==='ok');$('ctext').textContent=LINK==='ok'?'ChatGPT 연결됨':'ChatGPT 연결 확인 중';$('cgo').hidden=LINK!=='ok';$('lre').hidden=LINK!=='bad';$('lgo').textContent=LINK==='bad'?'계정 바꾸기':'브라우저에서 로그인';$('lgo').classList.toggle('main',LINK!=='bad');
     $('lmsg').textContent=j.open?'열린 브라우저에서 ChatGPT에 로그인해 주세요. 창이 안 보이면 버튼을 다시 누르면 됩니다.':LINK==='bad'?'ChatGPT에 연결하지 못했습니다. 인터넷이 되는지 보고 [다시 확인]을 눌러 주세요. 다른 계정으로 로그인했다면 [계정 바꾸기]를 누릅니다. 그래도 안 되면 새로 결제하지 말고 실습 페이지의 [도움 받기]를 봐 주세요.':'직원을 뽑으려면 먼저 ChatGPT에 로그인해 주세요. 직원들이 내 ChatGPT 요금제로 일합니다.';
-    seatBtn.disabled=notyet();if(old!==LINK&&SET)ui()};
+    for(const w in seatBtns)seatBtns[w].disabled=notyet();if(old!==LINK&&SET)ui()};
   const sign=d=>post('/login',d).then(login).catch(oops);let sure=0;const change=()=>{if(Date.now()-sure<800)return;if(Date.now()-sure<8000){sure=0;return sign({change:1})}sure=Date.now();toast('한 번 더 누르면 지금 계정에서 로그아웃하고 로그인 창을 엽니다. 이 컴퓨터에서 따로 쓰던 Hermes에서도 로그아웃됩니다.',8000)};
   $('lgo').onclick=()=>LINK==='bad'?change():sign({});$('cgo').onclick=change;$('lre').onclick=()=>sign({check:1});
   login();setInterval(()=>{if(LINK!=='ok'||Date.now()%15000<1600)login();document.querySelectorAll('.chip[data-t0]').forEach(tick);const m=M(sel);if(m&&m.t1&&!m.full&&!said(m)&&Date.now()/1000-m.t1>12){m.full=true;ui()}},1500);
 }else{
-  $('write').hidden=$('photo').hidden=true;
+  $('write').hidden=$('photo').hidden=$('rights').hidden=$('menu').hidden=$('mbtn').hidden=true;
   // 강의 화면에 넣었을 때. set으로 기록을 고르고, play(id)로 그 사건까지의 움직임을 받아 한 걸음씩 돌린다. 같은 도막은 늘 같은 모습으로 끝난다
   if(window.OFFICE_SLIDE){const DT=1/30;let ev=[],i=0;document.body.classList.add('slide');SET=window.OFFICE_SET;let paper=null;
-    // 오른쪽 상자가 넘치면 '일한 순서'를 빼고, 그래도 넘치면 줄 사이를 좁히고, 그래도 넘치면 메일을 한 줄로 줄이고 메모의 요약 줄을 뺀다
-    const fit=d=>{const over=()=>d.scrollHeight>d.clientHeight+1;d.classList.remove('tight','short','brief');if(d.hidden)return;if(over())d.querySelector('.way')?.remove();for(const c of ['tight','short','brief'])if(over())d.classList.add(c)};
+    // 오른쪽 상자가 넘치면 '일한 순서'를 빼고, 그래도 넘치면 줄 사이를 좁히고, 그래도 넘치면 메일을 한 줄로 줄이고 메모의 요약 줄을 뺀다. 시험지에서는 요약보다 '확인하는 것'과 '메일에 없음' 줄을 먼저 뺀다
+    const fit=d=>{const over=()=>d.scrollHeight>d.clientHeight+1;d.classList.remove('tight','short','lean','bare','brief');if(d.hidden)return;if(over())d.querySelector('.way')?.remove();for(const c of VIEW==='exam'?['tight','short','lean','bare','brief']:['tight','short','brief'])if(over())d.classList.add(c);if(VIEW==='exam'){const p=d.querySelector('pre');if(p)for(let n=6;n>0;n--){p.style.webkitLineClamp=n;if(!over())break}}};
     const side=()=>{const c=S.card[MAIN],d=$('detail');document.querySelector('.mails').classList.toggle('on',!sel&&!c&&!paper);
         if(paper){d.hidden=false;d.textContent='';d.append(el('h2','',paper.title));const u=el('ul','guide');u.append(el('b','',paper.part));for(const t of paper.lines)u.append(el('li','',t));if(paper.add)u.append(el('li','add',paper.add));d.append(u);return fit(d)}
-        if(sel||!c)return fit(d);
+        if(sel||!c||VIEW==='exam')return fit(d);
         d.hidden=false;d.textContent='';d.append(el('h2','','직원카드'));const b=el('div','idcard'),k=mk(38,38),dl=el('dl');face(k,look(MAIN));b.append(k,dl);d.append(b);
         for(const [a,v] of [['이름',c.name],['맡은 자리','접수 담당'],['모델',SET.models.find(m=>m.id===c.model)?.name||c.model],['할 수 있는 일',SET.tools.filter(t=>c.tools.includes(t.key)).map(t=>t.name).join(', ')],['책임자',c.owner]]){const x=el('div');x.append(el('dt','',a),el('dd','',v));dl.append(x)}};
     window.officeSlide={DT,set(list){S=fresh();ev=list;i=0;sel=null;cap('')},
       play(id,{gap=1.8,after=2.4,lead=.3}={}){for(const w of WHO)if(S.bot[w].act?.stay)S.bot[w].act=null;const part=[];while(i<ev.length&&ev[i].id<=id)part.push(ev[i++]);let at=S.now+lead,prev=null;const plan=part.map(e=>{if(prev!==null)at+=Math.min(gap,Math.max(.05,e.t-prev));prev=e.t;return{at,e}}),end=at+after;
         return()=>{S.now+=DT;while(plan.length&&plan[0].at<=S.now)on(plan.shift().e);for(const w of WHO)place(w);step();return !plan.length&&S.now>=end}},
-      skip(id){S.fast=true;while(i<ev.length&&ev[i].id<=id)on(ev[i++]);S.fast=false;for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null},
+      skip(id){S.fast=true;while(i<ev.length&&ev[i].id<=id)on(ev[i++]);S.fast=false;for(const w of WHO){S.bot[w].q=[];S.bot[w].act=null}S.flies=[];S.bossSay=null;S.papers=[];S.lamp=null},view,ask(k,r){pick={k,r};document.body.classList.toggle('asked',!!k);ui()},
       pick(n){paper=n&&n.lines?n:null;sel=paper?null:n;ui();side()},show(){ui();side();show()},say(h){$('cap').innerHTML=h}};return}
   (async()=>{const ev=REC||await(await fetch('/record?office='+OFFICE)).json(),opt=window.OFFICE_PLAY||{},gapMax=+(qs.get('gap')||opt.gap||2.2);SET=window.OFFICE_SET||await(await fetch('/setup?office='+OFFICE)).json();$('title').textContent=`${SET.title} AI 사무실`;
     let at=.4,prev=null;const list=ev.map(e=>{if(prev!==null)at+=Math.min(gapMax,Math.max(.05,e.t-prev));prev=e.t;return{at,e}}),END=at+6;let i=0;window.OFFICE_END=END;

@@ -111,7 +111,7 @@ def main():
         if not ok("Hermes를 켜면 사무실이 열림", until(alive, 90)):
             return
         ok("가짜 AI와 이어짐", until(lambda: get("/login")["state"] == "ok", 120), get("/login")["state"])
-        setup = get("/setup"); guide = setup["guide"]
+        setup = get("/setup"); guide = setup["guides"]["접수"]
         r = post("/hire", seat="접수", name="콩이", owner="김대표", guide=guide, model=setup["models"][0]["id"], form=["상품", "수량", "로고 색 수", "받을 곳"], tools=["read", "memo"], main_kind="견적 문의")
         ok("직원을 뽑음", "error" not in r, r.get("error", ""))
         hello = until(lambda: next((e for e in get("/record") if e["type"] in ("hello", "ready") and e.get("text")), None) or any(e["type"] == "ready" for e in get("/record")), 90)
@@ -126,13 +126,18 @@ def main():
         r = post("/again", n=1, seat="접수"); ok("같은 메일 다시 맡기기: 120개는 그대로 접수", r.get("n") and until(lambda: last(r["n"], "done"), 120), r.get("error", ""))
         n = post("/mail", subject="머그컵", body="머그컵 1,200개 견적 부탁드려요. 로고는 한 가지 색입니다.")["n"]; post("/assign", n=n, seat="접수"); ok("고친 지침서대로 1,200개는 대표에게 물어봄", until(lambda: last(n, "done", "hold"), 120) and last(n, "done", "hold")["type"] == "hold")
         r = post("/again", n=2, seat="접수"); until(lambda: last(r["n"], "start", "open"), 60); s = post("/stop", n=r["n"]); ok("일하는 중에 멈춤", "error" not in s and until(lambda: last(r["n"], "stopped"), 30), s.get("error", ""))
+        for seat, name in (("견적", "셈이"), ("답장", "글이"), ("검증", "꼼이")):
+            r = post("/hire", seat=seat, name=name, owner="김대표", guide=setup["guides"][seat], model=setup["models"][0]["id"]); ok(f"{seat} 담당을 뽑음", "error" not in r and until(lambda: any(e["type"] == "ready" and e.get("seat") == seat for e in get("/record")), 90), r.get("error", ""))
+        n = post("/mail", subject="에코백", body="에코백 300개 견적 부탁드려요. 로고는 한 가지 색이고 받을 곳은 서울 마포구 양화로 45입니다.")["n"]; t = time.time(); post("/assign", n=n, seat="접수"); until(lambda: last(n, "clear", "hold", "trouble"), 240); e = last(n, "clear", "hold", "trouble")
+        ok("네 직원이 이어서 일해 보낼 준비를 마침", e.get("type") == "clear", f"{time.time() - t:.1f}초 {e.get('type')} {e.get('error', '')}"); d = json.dumps([x for x in get("/record") if x.get("n") == n], ensure_ascii=False); ok("합계 1,350,000원", "1,350,000원" in d)
         with urllib.request.urlopen(f"http://127.0.0.1:{AI}/seen", timeout=10) as f: seen = json.loads(f.read())
-        odd = [t for t in seen["tools"] if t not in ("open_file", "write_memo") and not t.startswith("kanban_")]; ok("AI가 받은 도구는 메일 읽기, 메모 쓰기, 일감 다루기뿐", "open_file" in seen["tools"] and not odd, odd or seen["tools"])
+        odd = [t for t in seen["tools"] if t not in ("open_file", "write_memo", "price_lookup", "save_reply", "write_check") and not t.startswith("kanban_")]; ok("AI가 받은 도구는 메일, 메모, 단가표, 답장, 검증, 일감 다루기뿐", "open_file" in seen["tools"] and not odd, odd or seen["tools"])
         ok("책임자 이름과 대표의 답은 AI에게 가지 않음", "워크컴퍼니" in seen["text"] and "김대표" not in seen["text"] and "다시 만들어 드릴게요" not in seen["text"])
         close(gate); ok("Hermes를 끄면 사무실도 닫힘", not alive())
         mark = next(home.glob("profiles/office-jeopsu/plugins/office/office.json")); mark.write_text(json.dumps({**json.loads(mark.read_text(encoding="utf-8")), "stamp": "옛 판"}, ensure_ascii=False), encoding="utf-8"); (mark.parent / "core.py").write_text("옛 판\n", encoding="utf-8"); gate = start()
         ok("다시 켜도 직원과 메모가 그대로", until(alive, 90) and get("/files?seat=접수")["card"]["name"] == "콩이" and last(4, "done"))
-        ok("새 판이 나오면 출근한 직원의 도구도 새것으로", until(lambda: "def open_folder" in (mark.parent / "core.py").read_text(encoding="utf-8") and get("/record")[-1]["type"] == "ready", 60))
+        ok("회사 지도가 열림", b"<" in (get("/company") or b"") and isinstance(get("/c/state"), dict))
+        ok("새 판이 나오면 출근한 직원의 도구도 새것으로", until(lambda: "def open_folder" in (mark.parent / "core.py").read_text(encoding="utf-8") and any(e["type"] == "ready" for e in get("/record")[-8:]), 60))
         until(lambda: get("/login")["state"] == "ok", 120); r = post("/again", n=4, seat="접수"); ok("다시 켠 뒤에도 고친 지침서대로 일함", r.get("n") and until(lambda: last(r["n"], "done", "hold"), 120) and last(r["n"], "done", "hold")["type"] == "hold", r.get("error", ""))
     except Exception as exc:
         ok("시험이 끝까지 돌아감", False, f"{type(exc).__name__}: {exc}")

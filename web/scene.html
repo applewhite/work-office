@@ -1,0 +1,89 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>영상 화면</title><style>
+/* 영상 부서의 장면. 미리 보기(브라우저)와 영상 뽑기(화면 없는 브라우저)가 같은 파일을 쓴다. setup(대본) 다음 draw(초)만 부르면 그 순간의 그림이 된다 */
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#eef2f8;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#101630;word-break:keep-all}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 800px at 32% 22%,#fff,transparent 70%),linear-gradient(135deg,#f6f8ff,#dbe3f6)}
+#tint{position:absolute;inset:0}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
+.e{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
+.card{background:#fff;border-radius:34px;box-shadow:0 2px 4px #1b2b3310,0 30px 70px #26356a2b;padding:44px 52px;width:980px;height:620px;overflow:hidden}
+.card h3{font-size:40px;font-weight:700;color:#5B6690;margin-bottom:26px;height:52px;line-height:52px;white-space:nowrap}
+.big{font-size:250px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}.big small{font-size:.38em;margin-left:.1em;letter-spacing:0}
+.dots{display:grid;gap:12px;align-content:start}.dots i{border-radius:50%;background:#DDE3F3;aspect-ratio:1}
+.b{display:grid;grid-template-columns:270px 1fr;gap:24px;align-items:center;height:120px;font-size:36px;font-weight:700}.b u{display:block;height:74px;border-radius:18px;text-decoration:none}.b div{display:flex;align-items:center;gap:20px}.b em{font-style:normal;font-size:46px;font-weight:800;white-space:nowrap}
+.li{display:flex;align-items:center;gap:30px;height:126px;font-size:50px;font-weight:700;border-radius:24px;padding:0 34px;margin-bottom:18px;background:#F3F6FF;white-space:nowrap}.li svg{width:70px;height:70px;flex:none}
+.env{position:absolute;left:190px;top:190px;width:600px;height:360px}.letter{position:absolute;left:240px;width:500px;height:320px;background:#FFFDF4;border-radius:14px;box-shadow:0 10px 26px #26356a26;padding:44px 34px;font-size:48px;line-height:1.35;font-weight:800;text-align:center}
+.cal{position:absolute;left:300px;top:60px;width:380px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 4px #101630;text-align:center}.cal p{background:#EF5A4C;color:#fff;font-size:42px;font-weight:700;padding:18px}.cal b{display:block;font-size:220px;line-height:1.25;font-weight:800}.cal span{display:block;font-size:36px;color:#5B6690;padding-bottom:22px}
+.pill{position:absolute;border-radius:28px;font-size:50px;font-weight:800;color:#fff;padding:30px 44px;white-space:nowrap;box-shadow:0 14px 30px #26356a33}
+.cap{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:#101630ee;color:#fff;border-radius:24px;padding:18px 44px;font-size:50px;line-height:1.3;font-weight:700;white-space:nowrap}
+.tag{position:absolute;left:60px;top:50px;background:#101630;color:#fff;border-radius:18px;padding:14px 28px;font-size:32px;font-weight:700;max-width:1200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line{position:absolute;left:0;bottom:0;height:12px;background:#244AFF}
+svg{display:block;overflow:visible}
+</style></head><body><div id="bg"></div><div id="tint"></div><div id="stage"></div><div class="tag"></div><div class="cap"></div><div class="line"></div><script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=(h,p=stage)=>{const d=document.createElement('div');d.innerHTML=h.trim();const e=d.firstElementChild;p.append(e);return e};
+const stage=document.getElementById('stage'),cap=document.querySelector('.cap'),tag=document.querySelector('.tag'),bar=document.querySelector('.line');
+const OK='<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#2FA86F"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',NO='<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#EF5A4C"/><path d="M16 16l16 16M32 16L16 32" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
+const COL=['#244AFF','#F26B3A','#0E9F8A','#7C4DFF','#E45B7C'];
+const cl=x=>Math.max(0,Math.min(1,x)),io=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,out=x=>1-(1-x)**4,back=x=>{const c=1.45;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
+const f=(t,s,d=.45,e=out)=>e(cl((t-s)/d));
+const put=(e,x,y,s=1,o=1,r=0)=>{e.style.transform=`translate(${x-e.offsetWidth/2}px,${y-e.offsetHeight/2}px) scale(${s}) rotate(${r}deg)`;e.style.opacity=o;e.style.visibility=o<.005?'hidden':''};
+const shown=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:2}),dec=v=>(String(v).split('.')[1]||'').length;
+/* 우리 직원: 둥근 화면 얼굴, 안테나, 짧은 팔다리 */
+function bot(k,c1,c2,c3){return $(`<div class="e" style="width:300px;height:330px"><svg width="300" height="330" viewBox="0 0 300 330"><defs>
+<radialGradient id="${k}b" cx=".32" cy=".2" r="1"><stop offset="0" stop-color="${c1}"/><stop offset=".5" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></radialGradient>
+<radialGradient id="${k}f" cx=".35" cy=".15" r="1.1"><stop offset="0" stop-color="#3a4570"/><stop offset=".6" stop-color="#171f45"/><stop offset="1" stop-color="#0c1230"/></radialGradient>
+<filter id="${k}s" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<ellipse class="sh" cx="150" cy="306" rx="86" ry="13" fill="#23305d" opacity=".3" filter="url(#${k}s)"/>
+<g class="bd"><g class="an"><path d="M150 52V24" stroke="${c3}" stroke-width="9" stroke-linecap="round"/><circle cx="150" cy="18" r="14" fill="url(#${k}b)"/><circle cx="145" cy="13" r="4.5" fill="#fff" opacity=".7"/></g>
+<rect x="104" y="270" width="34" height="36" rx="15" fill="${c3}"/><rect x="162" y="270" width="34" height="36" rx="15" fill="${c3}"/>
+<g class="al"><rect x="46" y="204" width="36" height="66" rx="18" fill="url(#${k}b)"/></g><g class="ar"><rect x="218" y="204" width="36" height="66" rx="18" fill="url(#${k}b)"/></g>
+<rect x="78" y="182" width="144" height="106" rx="44" fill="url(#${k}b)"/><rect x="30" y="46" width="240" height="154" rx="62" fill="url(#${k}b)"/><path d="M64 74q18-14 50-16" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8"/>
+<rect x="56" y="76" width="188" height="100" rx="42" fill="url(#${k}f)"/><path d="M76 96q14-12 44-13" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".22"/>
+<g class="ey"><g class="eo"><rect x="100" y="104" width="24" height="42" rx="12" fill="#8ff5e6"/><rect x="176" y="104" width="24" height="42" rx="12" fill="#8ff5e6"/></g><path class="eh" d="M96 134q16-24 32 0M172 134q16-24 32 0" stroke="#8ff5e6" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+<circle cx="80" cy="152" r="9" fill="#ff9d9d" opacity=".35"/><circle cx="220" cy="152" r="9" fill="#ff9d9d" opacity=".35"/></g></svg></div>`)}
+function face(e,t,{look=0,happy=0,hop=0,wave=0,walk=0}){const bob=Math.sin(t*2.6)*4,sq=1+Math.sin(t*2.6)*.008,j=Math.abs(Math.sin(hop*Math.PI))*46+Math.abs(Math.sin(walk*18))*18;
+ e.querySelector('.bd').setAttribute('transform',`translate(0 ${bob-j}) translate(150 306) scale(${2-sq} ${sq}) translate(-150 -306)`);e.querySelector('.sh').setAttribute('rx',86-j*.6);
+ const b=t%3.4,bl=b<.16?Math.max(.08,Math.abs(b-.08)/.08):1;e.querySelector('.ey').setAttribute('transform',`translate(${look*13} 0)`);const o=e.querySelector('.eo');o.setAttribute('transform',`translate(0 ${125*(1-bl)}) scale(1 ${bl})`);o.setAttribute('opacity',happy?0:1);e.querySelector('.eh').setAttribute('opacity',happy?1:0);
+ e.querySelector('.an').setAttribute('transform',`rotate(${Math.sin(t*2.6+.6)*5} 150 52)`);e.querySelector('.ar').setAttribute('transform',`rotate(${-wave*(118+Math.sin(t*13)*16)} 236 212)`);e.querySelector('.al').setAttribute('transform',`rotate(${wave?0:-Math.sin(t*2.6)*4} 64 212)`)}
+/* 그림 여덟 가지. make는 한 번, move(카드, 그림, 장면 안의 초, 장면 길이)는 매번 부른다 */
+const KIND={
+ '비율':{make:g=>{const n=g.전체,c=n<=20?10:n<=50?10:n<=100?20:20;return`<h3>${esc(g.이름)}</h3><div class="big" style="font-size:130px;margin-bottom:24px"><span></span><small>/ ${esc(shown(n))}</small></div><div class="dots" style="grid-template-columns:repeat(${c},1fr);width:${n<=20?780:876}px">${'<i></i>'.repeat(n)}</div>`},
+  move:(e,g,s,d)=>{const p=f(s,.7,Math.min(1.8,d*.5),io),k=Math.round(g.부분*p);e.querySelector('span').textContent=k;e.querySelectorAll('i').forEach((i,n)=>{i.style.background=n<k?'#244AFF':'#DDE3F3';i.style.transform=`scale(${n<k?1:.86})`})}},
+ '막대':{make:g=>`<h3>${esc(g.이름||'')}</h3>${g.항목.map((x,i)=>`<div class="b"><span>${esc(x.이름)}</span><div><u style="background:${COL[i]}"></u><em></em></div></div>`).join('')}`,
+  move:(e,g,s,d)=>{const m=Math.max(...g.항목.map(x=>x.값))||1;e.querySelectorAll('.b').forEach((b,i)=>{const x=g.항목[i],p=f(s,.5+i*Math.min(.7,d*.16),.9,io);b.style.opacity=f(s,.25+i*.2,.3);b.querySelector('u').style.width=Math.max(8,x.값/m*380*p)+'px';b.querySelector('em').textContent=(+(x.값*p).toFixed(dec(x.값))).toLocaleString('en-US',{minimumFractionDigits:dec(x.값)})+(g.단위||'')})}},
+ '숫자':{make:g=>`<h3 style="text-align:center;margin-top:36px">${esc(g.이름)}</h3><div class="big" style="text-align:center;margin-top:44px;color:#244AFF"><span></span><small>${esc(g.단위||'')}</small></div><svg style="position:absolute;left:190px;bottom:70px" width="600" height="20"><path d="M10 10H590" stroke="#DDE3F3" stroke-width="14" stroke-linecap="round"/><path class="l" d="M10 10H590" stroke="#E1FC59" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/></svg>`,
+  move:(e,g,s,d)=>{const p=f(s,.45,Math.min(1.3,d*.5),io);e.querySelector('span').textContent=(+(g.값*p).toFixed(dec(g.값))).toLocaleString('en-US',{minimumFractionDigits:dec(g.값),useGrouping:!(g.값>=1900&&g.값<2100)});e.querySelector('.l').style.strokeDashoffset=1-p;const b=e.querySelector('.big');b.style.transform=`scale(${1+.07*Math.sin(cl((s-.45-Math.min(1.3,d*.5))/.35)*Math.PI)})`}},
+ '봉투':{make:g=>`<div class="env"><svg width="600" height="360"><rect width="600" height="360" rx="26" fill="#9DB4FF"/></svg></div><div class="letter">${esc(g.글)}</div><div class="env"><svg width="600" height="360"><path d="M0 40L300 210L600 40V334q0 26-26 26H26q-26 0-26-26z" fill="#5B7BFF"/><path d="M8 350L240 176M592 350L360 176" stroke="#8EA5FF" stroke-width="6"/></svg></div>`,
+  move:(e,g,s,d)=>{const p=f(s,.6,.8,back);e.querySelector('.letter').style.top=(230-170*p)+'px'}},
+ '체크':{make:g=>`<h3>${esc(g.이름||'')}</h3>${g.항목.map(x=>`<div class="li">${OK}<span>${esc(x)}</span></div>`).join('')}`,move:rows},
+ '가위표':{make:g=>`<h3>${esc(g.이름||'')}</h3>${g.항목.map(x=>`<div class="li">${NO}<span>${esc(x)}</span></div>`).join('')}`,move:rows},
+ '달력':{make:g=>`<div class="cal"><p>${esc(g.해)}년 ${esc(g.월)}월</p><b></b><span>${esc(g.이름||'')}</span></div>`,move:(e,g,s,d)=>{const p=f(s,.4,1,io);e.querySelector('b').textContent=Math.max(1,Math.round(g.일*p));e.querySelector('.cal').style.transform=`rotate(${(1-p)*-4}deg) scale(${1+.05*Math.sin(cl((s-1.4)/.35)*Math.PI)})`}},
+ '묶음':{make:g=>`<h3>${esc(g.이름||'')}</h3><svg style="position:absolute;left:190px;top:330px" width="600" height="230"><rect width="600" height="230" rx="28" fill="#F4C04A"/><rect width="600" height="54" rx="27" fill="#FFD876"/><rect x="280" width="40" height="230" fill="#fff" opacity=".55"/></svg>${g.항목.map((x,i)=>`<div class="pill" style="background:${COL[i]}">${esc(x)}</div>`).join('')}`,
+  move:(e,g,s,d)=>{const L=[...e.querySelectorAll('.pill')],w=L.map(p=>p.offsetWidth),sum=w.reduce((a,b)=>a+b,0)+(L.length-1)*24,k=Math.min(1,880/sum);let x=490-sum*k/2;L.forEach((p,i)=>{const a=f(s,.4+i*Math.min(.6,d*.15),.6,back);p.style.transformOrigin='0 50%';p.style.left=x+'px';p.style.top=(-140+340*a)+'px';p.style.transform=`scale(${k}) rotate(${(1-a)*(i%2?14:-14)}deg)`;p.style.opacity=cl(a*2);x+=(w[i]+24)*k})}}};
+function rows(e,g,s,d){e.querySelectorAll('.li').forEach((r,i)=>{const a=.35+i*Math.min(.8,d*.2),p=f(s,a,.4);r.style.opacity=p;r.style.transform=`translateX(${(1-p)*60}px)`;r.querySelector('svg').style.transform=`scale(${f(s,a+.2,.35,back)})`})}
+const wide=b=>[...b.children].reduce((w,x)=>w+x.offsetWidth,0)*1.07;
+let S,L,C=[],A,conf=[];
+function setup(d){S=d;L=d.장면;stage.textContent='';C=L.map(x=>{const g=x.그림,k=KIND[g.종류]?g.종류:'체크';const e=$(`<div class="e card">${KIND[k].make(g)}</div>`);e.k=k;return e});
+ const T=['#244aff14','#0e9f8a16','#f26b3a14','#7c4dff14','#e45b7c14'];S.물=T;A=bot('a','#d9e2ff','#5b7bff','#2036b8');
+ conf=[...Array(24)].map((_,i)=>$(`<div class="e" style="width:18px;height:${i%2?18:28}px;border-radius:${i%3?4:9}px;background:${['#E1FC59','#4fcda8','#9b83ee','#ffd34d'][i%4]}"></div>`));
+ tag.textContent=d.제목||'';tag.hidden=!d.제목;
+ C.forEach((e,i)=>{KIND[e.k].move(e,L[i].그림,99,99);const b=e.querySelector('.big');if(b){let z=parseFloat(getComputedStyle(b).fontSize);while(z>40&&wide(b)>800)b.style.fontSize=(z-=4)+'px'}const M=[...e.querySelectorAll('.b em')];let z=46;while(z>20&&M.some(m=>m.getBoundingClientRect().right>e.getBoundingClientRect().right-40)){z--;M.forEach(m=>m.style.fontSize=z+'px')}});
+ for(const e of C){for(const n of e.querySelectorAll('h3,.li span,.b span,.letter')){let z=parseFloat(getComputedStyle(n).fontSize);const box=n.closest('.li')?700:n.closest('.b')?270:n.clientWidth;while(z>22&&(n.classList.contains('letter')?n.scrollHeight>n.clientHeight:n.scrollWidth>box+1||n.getBoundingClientRect().width>box+1&&!n.matches('h3')))n.style.fontSize=--z+'px'}}}
+const side=i=>i%2?[1500,560]:[420,560],place=i=>i%2?[640,480]:[1270,480];
+function draw(t){let i=L.findIndex(x=>t<x.끝);if(i<0)i=L.length-1;const c=L[i],s=t-c.시작,d=c.끝-c.시작,last=i===L.length-1;
+ document.getElementById('tint').style.background=S.물[i%5];
+ C.forEach((e,k)=>{if(k!==i&&k!==i-1){put(e,960,-900,1,0);return}const [x,y]=place(k),dir=k%2?-1:1;if(k===i){const p=i?f(s,.02,.6,back):f(s,.1,.6,back);put(e,x+(1-p)*900*dir,y,.7+.3*p,cl(p*3),(1-p)*6*dir);KIND[e.k].move(e,L[k].그림,s,d)}
+  else{const p=f(s,0,.45,io);put(e,x+p*300*dir,y-p*1000,1-.2*p,1-p,p*-10*dir);if(p<1)KIND[e.k].move(e,L[k].그림,99,99)}});
+ const a=i?side(i-1):[-200,560],b=side(i),p=f(s,0,.75,io),end=last?f(t,c.끝-1.1,.4):0;put(A,a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p+60,1.18);
+ face(A,t,{look:i%2?-1:1,walk:p>0&&p<1?p:0,happy:last&&s>d*.45||s<.9&&i>0&&i%3===2,hop:last?cl((s-d*.45)/.5):0,wave:i===0?f(s,.8,.3)*(1-f(s,Math.min(d*.8,2.6),.3)):end});
+ conf.forEach((e,n)=>{const q=last?s-d*.45:-1,r=(n*137.5)%360*Math.PI/180,v=360+(n*53)%280;put(e,960+Math.cos(r)*v*1.6*out(cl(q/.9)),480+Math.sin(r)*v*out(cl(q/.9))+Math.max(0,q)**2*150,1,q<=0?0:1-cl((q-.9)/.6),q*300+n*40)});
+ if(cap.textContent!==c.자막){cap.textContent=c.자막;let z=50;cap.style.fontSize=z+'px';while(cap.offsetWidth>1780&&z>26)cap.style.fontSize=--z+'px'}
+ bar.style.width=cl(t/L.at(-1).끝)*1920+'px'}
+/* 글자가 넘치거나 겹치는 장면을 찾는다 */
+function measure(t){draw(t);const i=Math.max(0,L.findIndex(x=>t<x.끝)),bad=[];if(cap.offsetWidth>1800)bad.push(`${i+1}번 자막이 화면보다 깁니다`);const g=C[i].querySelector('.big');if(g&&wide(g)>876)bad.push(`${i+1}번 그림의 숫자가 넘칩니다`);for(const n of C[i].querySelectorAll('h3,.li,.b span,.letter,.pill'))if(n.scrollWidth>n.clientWidth+2&&!n.matches('.pill'))bad.push(`${i+1}번 그림의 글자가 넘칩니다: ${n.textContent}`);return bad}
+/* 미리 보기: 회사 지도 화면 안에 넣었을 때 */
+if(window.PREVIEW){const {대본:D,소리:snd}=window.PREVIEW;setup(D);const fit=()=>{document.documentElement.style.cssText='width:100%;height:100%;overflow:hidden';document.body.style.cssText=`transform:scale(${innerWidth/1920});transform-origin:0 0;position:absolute`};fit();addEventListener('resize',fit);
+ const total=L.at(-1).끝,au=snd?new Audio(snd):null;let on=false,begun=false,t0=0,at=0;const say=()=>parent.postMessage({영상:{on,at,total}},self.origin);
+ const tick=()=>{if(on){at=au?au.currentTime:(performance.now()-t0)/1000;if(at>=total||au&&au.ended){at=total-.05;on=false;if(au)au.pause()}say()}draw(begun?at:L[0].끝*.6)};setInterval(tick,33);tick();
+ addEventListener('message',e=>{if(e.origin!==self.origin||!e.data)return;const m=e.data;begun=true;if(m.play){if(at>=total-.1)at=0;on=true;t0=performance.now()-at*1000;if(au){au.currentTime=at;au.play().catch(()=>{on=false;say()})}}if(m.pause){on=false;if(au)au.pause()}if(m.seek!==undefined){at=Math.min(total-.05,m.seek);t0=performance.now()-at*1000;if(au)au.currentTime=at}say()});say()}
+</script></body></html>

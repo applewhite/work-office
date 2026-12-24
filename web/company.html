@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 사무실 회사 지도</title>
+<link rel="stylesheet" href="/company/company.css">
+</head>
+<body>
+<div class="root">
+  <header class="top">
+    <nav class="menu" aria-label="화면 고르기"><a href="/">사무실</a><a href="/company" aria-current="page">회사 지도</a><a href="/settings">설정</a></nav>
+    <h1 id="title">AI 사무실</h1>
+    <span class="live" id="live" role="status"></span>
+    <span class="grow"></span>
+    <button type="button" id="brief" data-k="아침 브리핑">아침 브리핑</button>
+    <button type="button" id="stop" class="stop" data-k="멈추기">모두 멈추기</button>
+  </header>
+  <div class="bars" id="bars"></div>
+  <div class="stage">
+    <div class="left" id="left">
+      <div class="office"><div class="map"><canvas id="c" role="img" aria-label="방 여섯 개와 대표 책상이 있는 도트 그림 회사 지도"></canvas><div class="layer" id="rooms"></div><div class="layer" id="tags"></div><div class="layer" id="bubs"></div></div><p class="cap" id="cap"></p></div>
+      <div class="whole" id="whole" role="group" aria-label="회사 전체의 일"></div>
+      <div id="todo"></div>
+    </div>
+    <aside class="right" id="panel" aria-label="고른 부서" tabindex="-1"></aside>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dtitle"><div class="in"><header><h2 id="dtitle"></h2><button type="button" id="dclose" class="x" data-k="창 닫기">닫기</button></header><div id="dbody"></div></div></dialog>
+<div class="toast" id="toast" role="alert" hidden></div>
+<script src="/company/company_map.js"></script>
+<script src="/company/company.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>설정 · AI 사무실</title>
+<style>
+@font-face{font-family:Galmuri11;src:url(/font) format("woff2")} /* 갈무리11, SIL 오픈 폰트 라이선스(font/OFL.txt) */
+:root{--ink:#101630;--mist:#DDE6FF;--blue:#244AFF;--lime:#E1FC59;--line:#D5DCF2;--soft:#5B6690;--paper:#fff;--bg:#F3F6FF}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.55}
+button,input,select{font:inherit;color:inherit}
+button,.btn{font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;white-space:nowrap;text-decoration:none;color:inherit;display:inline-block}
+button:hover,.btn:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.root{padding:14px 20px 40px}
+.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.menu{display:flex;gap:4px;margin-right:6px}.menu a{padding:6px 13px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600}.menu a:hover{background:var(--mist)}.menu a[aria-current]{background:var(--ink);color:#fff}
+.wall{position:relative;background:var(--ink);border-radius:12px;overflow:hidden;margin-bottom:14px}.wall canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.wall p{margin:0;padding:11px 16px 12px;color:#fff;font-size:16px;font-family:Galmuri11,sans-serif}
+.cards{columns:390px;column-gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px 18px;display:grid;gap:11px;break-inside:avoid;margin-bottom:14px}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:10px}.card h2 span{margin-left:auto;font-size:12.5px;font-weight:400;padding:2px 9px;border-radius:5px;background:#EDF1FC;color:var(--soft)}.card h2 span.on{background:#E3F6EC;color:#14663F;font-weight:700}.card h2 span.warn{background:var(--lime);color:var(--ink);font-weight:700}
+.card p{margin:0;font-size:14px;color:var(--soft)}
+.card form{display:grid;gap:9px;margin:0}
+label{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}label>span{color:var(--soft)}
+input,select{padding:7px 11px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;min-width:0}
+.box{display:flex;gap:8px;align-items:center;min-width:0}.in{flex:none;font-size:12.5px;padding:3px 9px;border-radius:5px;background:#E3F6EC;color:#14663F;font-weight:700}
+.acts{display:flex;gap:7px;flex-wrap:wrap}.acts .cut{margin-left:auto}
+.msg{font-size:14px;color:#B4232E;min-height:0}.msg.ok{color:#14663F}
+details{font-size:14px;color:var(--soft)}summary{cursor:pointer}details ol{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}
+.rows{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}.rows[hidden]{display:none}.rows dt{font-weight:700}.rows dd{margin:0;overflow-wrap:anywhere}
+.auto{border:1px solid var(--line);border-left:6px solid var(--lime);border-radius:10px;padding:10px 14px;display:grid;gap:8px}.auto b{font-size:14.5px}.auto .acts{align-items:center}
+.halt{background:#FFE9E4;border:1px solid #F0B4A8;border-radius:10px;padding:10px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between}.halt a{color:var(--ink);font-weight:700}
+@media (max-width:560px){.root{padding:12px}.cards{columns:1}label{grid-template-columns:minmax(0,1fr);gap:3px}}
+</style>
+</head>
+<body>
+<div class="root">
+  <header class="top">
+    <nav class="menu" aria-label="화면 고르기"><a href="/">사무실</a><a href="/company">회사 지도</a><a href="/settings" aria-current="page">설정</a></nav>
+    <h1>설정</h1>
+  </header>
+  <div class="halt" id="halt" hidden><span>모두 멈춘 상태입니다. 메일과 Slack 글이 나가지 않습니다.</span><a href="/company">회사 지도에서 다시 켜기</a></div>
+  <div class="wall"><canvas id="c" width="608" height="54" role="img" aria-label="열쇠를 걸어 둔 벽 그림"></canvas><p id="cap">넣은 열쇠는 이 컴퓨터에만 저장하고 다시 보여 주지 않습니다. 직원에게는 열쇠를 읽는 도구가 없습니다.</p></div>
+  <main class="cards" id="cards"></main>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const ORDER=['ChatGPT','메일함','Cloudflare','모의계좌','공시 인증키','Slack'],SECRET=['앱 비밀번호','앱키','시크릿','인증키','봇 토큰','계좌번호'];
+let ST=null;
+const steps=(t,...l)=>{const d=el('details'),o=el('ol');d.append(el('summary','',t));for(const s of l)o.append(el('li','',s));d.append(o);return d};
+const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Office':'1'},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+const HINT={'주소':'예: my-test@gmail.com','앱 비밀번호':'메일 회사에서 따로 받은 것','시험용 받는 주소':'내가 볼 수 있는 다른 주소 하나','받는 서버':'지메일과 네이버는 비워 둡니다','보내는 서버':'지메일과 네이버는 비워 둡니다','프로젝트 이름':'예: my-blog 또는 my-blog.kim.workers.dev','계좌번호':'12345678-01','앱키':'','시크릿':'','인증키':'마흔 글자','봇 토큰':'xoxb-로 시작','채널':'예: ai-office'};
+const ABOUT={
+ 'ChatGPT':['직원들이 내 ChatGPT 요금제로 일합니다. 로그인은 Hermes가 맡고, 사무실은 비밀번호를 보지 않습니다.'],
+ '메일함':['새 메일을 가져와 답장 초안까지 만듭니다. 시험용으로 새로 만든 메일 주소를 연결해 주세요. 첨부 파일과 링크는 열지 않습니다.',()=>steps('앱 비밀번호 받는 순서','시험용 메일 주소를 하나 새로 만듭니다.','메일 설정에서 IMAP을 켭니다.','계정의 보안 설정에서 2단계 인증을 켜고 앱 비밀번호를 만듭니다.','그 비밀번호를 여기에 붙여 넣습니다. 평소 비밀번호는 넣지 않습니다.')],
+ 'Cloudflare':['승인한 글을 내 블로그 주소에 올릴 때 씁니다. 여기에는 프로젝트 이름만 적고, 로그인은 브라우저에서 합니다. 블로그 주소를 통째로 적으면 올린 뒤에 같은 주소인지도 봅니다.',()=>steps('연결하는 순서','Cloudflare에서 만든 블로그의 프로젝트 이름을 적고 [프로젝트 이름 넣기]를 누릅니다.','[브라우저에서 로그인]을 누르고 열린 창에서 허락합니다. 처음에는 1분쯤 걸립니다.','[연결 확인]을 눌러 로그인한 계정, 올라갈 프로젝트와 주소가 내 블로그의 것인지 봅니다. 계정 이름과 메일은 앞 두 글자만 보여 줍니다.')],
+ '모의계좌':['증권사 모의투자 서버의 잔고를 조회할 때만 씁니다. 자산관리 부서의 [잔고 불러오기]에서 씁니다. 실전 계좌를 넣지 마세요. 주문 기능은 없습니다.'],
+ '공시 인증키':['회사의 공시 숫자를 받을 때 씁니다. 기업분석 부서의 [공시 숫자 받기]에서 씁니다.',()=>steps('인증키 받는 순서','금융감독원의 오픈다트(opendart.fss.or.kr)에 가입합니다.','[인증키 신청/관리]에서 인증키를 신청합니다.','메일로 받은 마흔 글자를 여기에 붙여 넣습니다.')],
+ 'Slack':['직원들이 한 일을 내 Slack 채널에 직원 이름으로 올립니다. 직원이 물어본 글에 답을 달면 그 답으로 이어서 일합니다. 채널에 들어온 사람은 누구나 대표처럼 답할 수 있으니 혼자 쓰는 곳에 연결해 주세요.',()=>steps('연결하는 순서','[Slack 앱 만들기]를 누르고 나온 창에서 [Create]를 누릅니다.','왼쪽 [Install App]에서 설치하고, xoxb-로 시작하는 봇 토큰을 복사합니다.','Slack에서 공개 채널을 하나 만듭니다.','봇 토큰과 채널 이름을 여기에 넣고 [Slack 연결]을 누릅니다.')]};
+const GO={'메일함':'메일함 연결','Cloudflare':'프로젝트 이름 넣기','모의계좌':'모의계좌 넣기','공시 인증키':'인증키 넣기','Slack':'Slack 연결'};
+const TEST={'메일함':'연결 확인','Cloudflare':'연결 확인','모의계좌':'모양 확인','공시 인증키':'모양 확인','Slack':'시험 글 보내기'};
+const cards={};
+function say(name,t,ok){const m=cards[name].msg;m.textContent=t||'';m.classList.toggle('ok',!!ok)}
+async function act(name,b,d){const old=b.textContent;b.disabled=true;b.textContent='잠시만 기다려 주세요';say(name,'');try{const j=await post('/k/'+encodeURIComponent(name),d);ST=j;say(name,j['말'],true);if(d.do==='넣기')cards[name].form?.reset();draw()}catch(e){say(name,e.message)}b.textContent=old;b.disabled=false;draw()}
+function build(name){const c=el('section','card'),h=el('h2','',name),tag=el('span'),k=cards[name]={tag,ins:{}};c.id='card-'+name.replace(/ /g,'-');h.append(tag);c.append(h,el('p','',ABOUT[name][0]));if(ABOUT[name][1])c.append(ABOUT[name][1]());
+  const acts=el('div','acts'),btn=(t,f,cls='')=>{const b=el('button',cls,t);b.type='button';b.onclick=()=>f(b);acts.append(b);return b};k.msg=el('div','msg');k.msg.setAttribute('role','status');
+  if(name==='ChatGPT'){k.go=btn('브라우저에서 로그인',b=>post('/login',{}).then(()=>{say(name,'열린 브라우저에서 ChatGPT에 로그인해 주세요.',true);look()}).catch(e=>say(name,e.message)),'main');k.test=btn('연결 확인',b=>post('/login',{check:1}).then(()=>{say(name,'연결을 확인하고 있습니다.',true);look()}).catch(e=>say(name,e.message)));c.append(acts,k.msg);return c}
+  const f=k.form=el('form');f.autocomplete='off';for(const i of ST['카드'][name]['항목']){const l=el('label'),x=el('input'),b=el('div','box'),n=el('span','in','넣음');x.type=SECRET.includes(i)?'password':'text';x.name=i;x.placeholder=HINT[i]||'';x.autocomplete=SECRET.includes(i)?'new-password':'off';x.spellcheck=false;l.append(el('span','',i),b);b.append(x,n);k.ins[i]=[x,n];f.append(l)}
+  const put=el('button','main',GO[name]);f.append(put);k.put=put;f.onsubmit=v=>{v.preventDefault();act(name,put,{do:'넣기','값':Object.fromEntries(Object.entries(k.ins).map(([i,[x]])=>[i,x.value]))})};c.append(f);acts.append(put);put.onclick=()=>f.requestSubmit();
+  if(name==='메일함')k.play=btn('연습 메일함으로 하기',b=>act(name,b,{do:'연습'}));
+  if(name==='Cloudflare')k.sign=btn('브라우저에서 로그인',b=>act(name,b,{do:'로그인'}));
+  if(name==='Slack'){const a=el('a','btn','Slack 앱 만들기');a.href=ST['카드'].Slack['앱 만들기'];a.target='_blank';a.rel='noopener noreferrer';acts.append(a)}
+  k.test=btn(TEST[name],b=>act(name,b,{do:'시험하기'}));let sure=0;k.cut=btn('지우기',b=>{if(Date.now()-sure>6000){sure=Date.now();return say(name,'한 번 더 누르면 지웁니다.')}sure=0;act(name,b,{do:'지우기'})},'cut');c.append(acts,k.msg);if(name==='Cloudflare'){k.rows=el('dl','rows');k.rows.hidden=true;c.append(k.rows)}
+  if(name==='메일함'){const a=el('div','auto'),r=el('div','acts');k.auto=el('button');k.auto.type='button';k.autoSay=el('p');k.auto.onclick=()=>act(name,k.auto,{do:ST['카드']['메일함']['자동 발송']?'자동 발송 끄기':'자동 발송 켜기'});r.append(k.auto);a.append(el('b','','자동 발송'),k.autoSay,r);c.append(a)}
+  return c}
+function draw(){const L=ST.ChatGPT,C=cards.ChatGPT;C.tag.textContent={ok:'연결됨',need:'로그인 필요',bad:'연결하지 못함'}[L]||'확인하는 중';C.tag.className=L==='ok'?'on':L==='checking'||L==='again'?'':'warn';C.go.hidden=L==='ok';$('halt').hidden=!ST['멈춤'];
+  for(const name of ORDER.slice(1)){const c=ST['카드'][name],k=cards[name],n=c['넣음'].length;for(const [i,[x,y]] of Object.entries(k.ins)){y.hidden=!c['넣음'].includes(i);x.placeholder=c['넣음'].includes(i)?'바꿀 때만 새로 넣습니다':HINT[i]||''}
+    let t=n?'넣음':'넣지 않음',on=!!n;if(name==='메일함'){t={'연습':'연습 메일함','진짜':'연결됨'}[c['방식']]||'연결 안 됨';on=!!c['방식']}if(name==='Slack'){t=c['연결됨']?'연결됨':'연결 안 됨';on=c['연결됨'];if(c['탈'])say(name,c['탈'])}if(name==='Cloudflare'){if(c['확인']){t=c['확인'];on=t==='연결됨'}k.rows.hidden=!c['본 것'].length;k.rows.replaceChildren(...c['본 것'].flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]))}
+    k.tag.textContent=t;k.tag.className=on?'on':'';k.cut.disabled=!n&&!c['방식'];k.test.disabled=name==='메일함'?!c['방식']:name==='Cloudflare'?false:!n;
+    if(name==='메일함'){const a=c['자동 발송'];k.auto.textContent=a?'자동 발송 끄기':'자동 발송 켜기';k.auto.className=a?'':'main';k.auto.disabled=!a&&!c['방식'];k.autoSay.textContent=(a?`켜져 있습니다. 메일함으로 들어온 문의의 답장이 검증을 통과하면, 20초쯤 기다렸다가 시험용 받는 주소로 한 번 보냅니다.`:'꺼져 있습니다. 답장은 초안까지만 만듭니다. 켜려면 시험용 받는 주소를 먼저 넣어 주세요. 고객에게는 어떤 때에도 저절로 보내지 않습니다.')+(c['방식']==='연습'?' 연습 메일함에서는 인터넷으로 보내지 않고 ‘보낸편지함’ 폴더에만 남깁니다.':'')+(c['보낸 답장']||c['기다리는 답장']?` 지금까지 ${c['보낸 답장']}통을 보냈고 ${c['기다리는 답장']}통이 기다립니다.`:'')}}}
+async function look(){try{ST=await(await fetch('/k/state')).json();if(!cards.ChatGPT)for(const n of ORDER)$('cards').append(build(n));draw()}catch(e){$('cap').textContent='사무실 프로그램이 꺼져 있습니다. Hermes를 다시 켜 주세요.'}}
+/* 벽 그림: 열쇠 여섯 개가 걸린 판 */
+const k=$('c').getContext('2d'),R=(c,x,y,w,h)=>{k.fillStyle=c;k.fillRect(x,y,w,h)};
+R('#CBD6F6',0,0,608,54);for(let i=0;i<608;i+=16)R('#C2CEF2',i,0,1,48);R('#DCE4FB',0,0,608,3);R('#8E9CCF',0,48,608,2);R('#E8D7BD',0,50,608,4);
+R('#101630',214,5,180,38);R('#9A6236',215,6,178,36);R('#C98B55',215,6,178,2);
+['#244AFF','#F26B3A','#0E9F8A','#7C4DFF','#F4C04A','#E45B7C'].forEach((c,i)=>{const x=228+i*28;R('#101630',x+4,10,2,4);R('#101630',x,14,10,10);R(c,x+1,15,8,8);R('#9A6236',x+4,18,2,2);R('#101630',x+3,24,4,14);R(c,x+4,24,2,13);R('#101630',x+6,30,4,3);R('#101630',x+6,35,3,3)});
+for(const x of [120,470]){R('#101630',x-1,8,44,30);R('#fff',x,9,42,28);R('#AFD5FF',x+2,11,38,24);R('#7F92C9',x+5,26,7,9);R('#93A5D8',x+13,22,6,13);R('#7F92C9',x+24,24,8,11);R('#fff',x+20,9,2,28)}
+for(const x of [60,552]){R('#101630',x-5,37,11,11);R('#E9EDFB',x-4,38,9,9);R('#1F8A5B',x-6,29,5,7);R('#2FA86F',x-2,24,5,13);R('#1F8A5B',x+2,28,5,8)}
+look();setInterval(()=>{if(!document.activeElement||document.activeElement.tagName!=='INPUT')look()},3000);
+fetch('/look').then(r=>r.json()).then(j=>{const c=j.look['색'];if(c['강조']!=='#244AFF')document.documentElement.style.setProperty('--blue',c['강조']);if(c['화면']!=='#F3F6FF')document.documentElement.style.setProperty('--bg',c['화면'])}).catch(()=>{});
+})();
+</script>
+</body>
+</html>
