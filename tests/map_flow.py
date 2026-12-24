@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+sys.stdout.reconfigure(encoding="utf-8")  # 윈도우 명령 창은 한글을 그냥 출력하지 못한다
 import map_dev
 from map_fake import Fake
 

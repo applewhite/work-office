@@ -11,6 +11,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")  # 윈도우 명령 창은 한글을 그냥 출력하지 못한다
+
 HERE = Path(__file__).resolve().parent
 bad = []
 
