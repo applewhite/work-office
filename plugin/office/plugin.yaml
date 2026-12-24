@@ -1,5 +1,5 @@
 name: office
-version: 0.3.0
+version: 0.3.1
 description: AI 사무실. 직원이 메일을 열고 접수 메모, 견적, 답장 초안, 검증 기록을 남기는 도구와, 사무실 화면에 보낼 기록
 provides_tools:
   - open_file

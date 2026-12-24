@@ -23,7 +23,7 @@ def clean(items) -> list:
             raise ValueError(f"{i}번 메일에 고객이 쓴 글이 없습니다.")
         if a.get("정답") not in (BOSS, SELF):
             raise ValueError(f"{i}번 메일의 정답을 골라 주세요.")
-        checks = [{k: v for k, v in c.items() if k in ("어디", "말", "틀리면", "없어야", "글자")} for c in a.get("확인") or [] if str(c.get("말") or "").strip()]
+        checks = [{k: v for k, v in c.items() if k in ("어디", "말", "틀리면", "없어야", "글자", "짝", "색")} for c in a.get("확인") or [] if str(c.get("말") or "").strip() or c.get("짝") or c.get("색")]
         out.append({"제목": text("제목", 200) or "문의드립니다", "본문": text("본문", 4000), "정답": a["정답"], "까닭": text("까닭", 200), "확인": checks, **{k: text(k, 300) for k in ("종류", "규칙", "볼 것") if text(k, 300)}})
     if not 1 <= len(out) <= MOST:
         raise ValueError(f"시험지에는 메일을 한 통에서 {MOST}통까지 넣을 수 있습니다.")
@@ -38,14 +38,70 @@ def josa(word: str, closed: str, open_: str) -> str:
 
 
 def place(memo: dict, where: str) -> str:
-    """메모에서 그 자리의 글을 꺼낸다. '메모'는 종류를 뺀 메모 전체다."""
+    """메모에서 그 자리의 글을 꺼낸다. '메모'는 종류와 항목 이름을 뺀 메모의 내용 전체다."""
     if where == "한 줄 요약":
         return memo["한 줄 요약"]
     if where == "대표가 정할 것":
         return " / ".join(memo["대표가 정할 것"])
     if where == "메모":
-        return " / ".join([memo["한 줄 요약"], *(f"{k} {v}" for k, v in memo["항목"].items() if v), *memo["대표가 정할 것"]])
+        return " / ".join([memo["한 줄 요약"], *(v for v in memo["항목"].values() if v), *memo["대표가 정할 것"]])
     return memo["항목"].get(where, "")
+
+
+def paired(text: str, goods: str, want: dict) -> bool:
+    """상품마다 제 수량이 붙어 있나. want는 {상품: 개수}. '텀블러 120개'와 '120개(텀블러)'를 같게 본다. 개수가 다 적혀 있지 않으면 다른 확인이 잡으므로 여기서는 보지 않는다."""
+    text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+    marks = sorted([(m.start(), name) for name in want for m in re.finditer(name, text)] + [(m.start(), int(m[0])) for m in re.finditer(r"(?<!\d)\d+(?!\d|\s*(?:ml|mL|ML|%))", text)])
+    row = [x for _, x in marks]
+    if not set(want.values()) <= {x for x in row if isinstance(x, int)}:
+        return True
+    in_order = lambda names: [x for x in row if x in want.values()][:len(want)] == [want[n] for n in names]
+    names = list(dict.fromkeys(x for x in row if isinstance(x, str)))
+    if len(names) < len(want):  # 수량에 상품 이름이 없으면 ‘상품’에 적은 차례대로 본다
+        named = [n for _, n in sorted((m.start(), n) for n in want for m in [re.search(n, goods)] if m)]
+        return len(named) < len(want) or in_order(named)
+    if re.fullmatch("(s+n+|n+s+)", "".join("s" if isinstance(x, str) else "n" for x in row)):  # 상품을 다 적고 수량을 다 적은 경우
+        return in_order(names)
+
+    def side(line: list) -> bool:
+        near, now = {n: set() for n in want}, None
+        for x in line:
+            if isinstance(x, str):
+                now = x
+            elif now:
+                near[now].add(x)
+        return all(want[n] in near[n] and not near[n] & (set(want.values()) - {want[n]}) for n in want)
+    return side(row) or side(row[::-1])  # 수량이 상품 뒤에 있거나 앞에 있거나
+
+
+COLORS = {"흰": r"흰|하얀|하양|화이트|백색", "검": r"검은|검정|까만|블랙|흑색", "빨": r"빨강|빨간|붉은|레드|적색", "파": r"파랑|파란|푸른|블루|청색", "노": r"노랑|노란|옐로", "초록": r"초록|녹색|그린",
+          "남": r"남색|네이비|곤색", "금": r"금색|골드", "은": r"(?<![가-힣])은색|실버", "갈": r"갈색|브라운", "크림": r"크림|아이보리|베이지", "분홍": r"분홍|핑크", "하늘": r"하늘색|스카이", "보라": r"보라|퍼플", "주황": r"주황|오렌지", "회": r"회색|그레이"}
+
+
+def colored(text: str, want: dict) -> bool:
+    """로고 색 수가 맞나. want는 {"수": 색 수, "이름": 메일에 나온 색}. 적은 수, 적은 색의 가짓수, 색 이름을 함께 본다."""
+    said = {int(n) for n in re.findall(r"(?<!\d)\d{1,2}(?!\d)", text) if 0 < int(n) <= 15}
+    said |= {COUNT[w] for w in re.findall(r"(?<![가-힣])(한|두|세|네|다섯|여섯)\s*(?:가지|색|도|종|컬러|개)", text)} | {n for n, w in ((1, r"하나|단색|단일"), (2, r"둘(?!\s*다)"), (3, "셋"), (4, "넷")) if re.search(w, text)}
+    names = {k for k, w in COLORS.items() if re.search(w, text)}
+    if said == {1} and len(names) > 1 or not said:  # '빨강 하나, 파랑 하나'나 '파란색, 검은색'
+        said = {len(names)}
+    return said == {want["수"]} and len(names) <= want["수"] and names <= set(want["이름"])
+
+
+def typed(word: str) -> str:
+    """사람이 적은 '꼭 있어야 할 말'을 찾는 모양으로 바꾼다. 띄어쓰기는 달라도 되고, '100'은 1000이나 2,100에 걸리지 않는다."""
+    w = re.sub(r"(?<=\d),(?=\d{3})", "", word.strip())
+    return (r"(?<!\d)" if w[:1].isdigit() else "") + r"\s*".join(map(re.escape, w.split())) + (r"(?!\d)" if w[-1:].isdigit() else "")
+
+
+def passed(c: dict, memo: dict) -> bool:
+    text = place(memo, c["어디"])
+    if c.get("짝"):
+        return paired(text, memo["항목"].get("상품", ""), c["짝"])
+    if c.get("색"):
+        return colored(text, c["색"])
+    found = re.search(typed(c["글자"]), re.sub(r"(?<=\d),(?=\d{3})", "", text)) if c.get("글자") else re.search(c["말"], text)
+    return bool(found) != bool(c.get("없어야"))
 
 
 def check(item: dict, memo: dict | None, end: str) -> list:
@@ -63,8 +119,7 @@ def check(item: dict, memo: dict | None, end: str) -> list:
         bad.append(f"메일의 종류를 {josa(memo['종류'], '이라고', '라고')} 적었습니다. {josa(item['종류'], '이', '가')} 맞습니다.")
         return bad
     for c in item.get("확인") or []:
-        found = re.search(c["말"], place(memo, c["어디"]))
-        if bool(found) == bool(c.get("없어야")):
+        if not passed(c, memo):
             where = "접수 메모" if c["어디"] == "메모" else f"‘{c['어디']}’"
             bad.append(c.get("틀리면") or f"{where}에 {josa(c.get('글자') or c['말'], '이라는', '라는')} 말이 {'있으면 안 됩니다' if c.get('없어야') else '없습니다'}.")
     return bad

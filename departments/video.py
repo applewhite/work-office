@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import time
 import zipfile
 from pathlib import Path
 
@@ -93,10 +94,33 @@ def choices(x: dict) -> dict:
     return {k: v for k in ORDER if k in out and (v := clean(out[k]))}
 
 
+def unknown(art: dict, says: list, first: int = 1) -> list:
+    """글에 없는 숫자가 든 말."""
+    have, bad = {a.replace(",", "") + b for a, b in UNIT.findall(art["제목"] + "\n" + art["본문"])}, []
+    for i, s in enumerate(says, first):
+        for a, b in UNIT.findall(s):
+            if a.replace(",", "") + b not in have and not (b == "퍼센트" and a.replace(",", "") + "%" in have):
+                bad.append(f"{i}번의 '{a}{b}'은(는) 글에 없는 숫자입니다: {s}")
+    return bad
+
+
+def refit(x: dict, say: str) -> dict:
+    """대표가 말을 고친 장면. 새 문장에서 사라진 숫자와 낱말이 든 그림은 버리고, 남은 것으로 다시 고르게 한다."""
+    old, flat = x["말"], lambda s: re.sub(r"\s+", "", str(s))
+    nums = lambda s: {float(v.replace(",", "")) for v in NUM.findall(str(s))}
+    gone = lambda w: bool(nums(w) - nums(say)) or flat(w) in flat(old) and flat(w) not in flat(say)
+    g = clean(x.get("그림"))
+    if g:
+        words = [str(g[k]) for k in ("이름", "글") if g.get(k)] + [y["이름"] if isinstance(y, dict) else y for y in g.get("항목", [])]
+        have = {float(g[k]) for k in ("전체", "부분", "값", "해", "월", "일") if k in g} | {float(y["값"]) for y in g.get("항목", []) if isinstance(y, dict)}
+        if have and not (nums(old) == nums(say) and nums(say)) and have - nums(say) or any(map(gone, words)):
+            g = None
+    return {**x, "말": say, "그림": g, "낱말": [w for w in x.get("낱말") or [] if isinstance(w, str) and not gone(w)]}
+
+
 def faults(d: dict, art: dict) -> list:
     """프로그램이 하는 대조: 장면 수, 길이, 글에 없는 숫자."""
-    src = art["제목"] + "\n" + art["본문"]
-    have, nums = {a.replace(",", "") + b for a, b in UNIT.findall(src)}, {float(x.replace(",", "")) for x in NUM.findall(src)}
+    nums = {float(x.replace(",", "")) for x in NUM.findall(art["제목"] + "\n" + art["본문"])}
     bad, L = [], d.get("장면")
     if not isinstance(L, list) or not all(isinstance(x, dict) and line(x.get("말")) for x in L):
         return ["장면마다 '말'이 있어야 합니다."]
@@ -106,9 +130,7 @@ def faults(d: dict, art: dict) -> list:
         s, g = x["말"], clean(x.get("그림"))
         if len(s) > 46:
             bad.append(f"{i}번 말이 {len(s)}자입니다. 36자 안팎으로 줄여 주세요: {s}")
-        for a, b in UNIT.findall(s):
-            if a.replace(",", "") + b not in have and not (b == "퍼센트" and a.replace(",", "") + "%" in have):
-                bad.append(f"{i}번의 '{a}{b}'은(는) 글에 없는 숫자입니다: {s}")
+        bad += unknown(art, [s], i)
         if not g:
             bad.append(f"{i}번 그림의 종류나 값이 빠졌습니다.")
             continue
@@ -137,7 +159,7 @@ class Video(Room):
 
     def __init__(self, c, rooms):
         super().__init__(c, rooms)
-        self.do = {"hire": self.hire, "script": self.script, "say": self.say, "scenes": self.scenes, "pick": self.pick, "voice": self.voice, "render": self.render, "check": self.check, "trap": self.trap, "stats": self.stats, "practice": self.practice}
+        self.do = {"hire": self.hire, "script": self.script, "say": self.say, "recheck": self.recheck, "scenes": self.scenes, "pick": self.pick, "voice": self.voice, "render": self.render, "check": self.check, "trap": self.trap, "stats": self.stats, "practice": self.practice}
 
     def reel(self, n) -> dict:
         d = next((x for x in self.numbered("대본") if x["번호"] == int(n)), None)
@@ -153,6 +175,36 @@ class Video(Room):
         p = self.path(f"영상{int(n)}")
         p.mkdir(exist_ok=True)
         return p
+
+    def aside(self, n, *names) -> None:
+        """앞의 파일을 영상 폴더 안의 '지난것'으로 옮긴다. 옛 영상을 새 영상으로 알고 올리지 않게 한다."""
+        box = self.folder(n)
+        for p in [p for name in names for p in box.glob(name)]:
+            (box / "지난것").mkdir(exist_ok=True)
+            for i in range(10):  # 윈도우에서는 다른 프로그램이 열어 둔 파일을 옮기지 못한다
+                try:
+                    os.replace(p, box / "지난것" / f"{p.stem}_{time.strftime('%m%d_%H%M%S')}_{time.time_ns() % 1000:03d}{p.suffix}")
+                    break
+                except PermissionError:
+                    time.sleep(0.05 * (i + 1))
+            else:
+                raise ValueError(f"{p.name} 파일을 다른 프로그램이 열고 있습니다. 닫고 다시 눌러 주세요.")
+
+    def stale(self, d: dict, *more) -> None:
+        """화면이나 소리가 바뀌면 앞의 영상과 그 검증 결과는 이 대본의 것이 아니다."""
+        self.aside(d["번호"], "영상.mp4")
+        for k in ("영상", "영상 검증", "봄", *more):
+            d.pop(k, None)
+
+    def drill(self, d: dict) -> bool:
+        """연습 글로 만든 영상인지. 옛 판의 대본에는 표시가 없어 글을 보고 안다."""
+        return bool(d.get("연습") or any(x["번호"] == d.get("글") and x.get("연습") for x in self.rooms.by["블로그"].numbered("초안")))
+
+    def source(self, d: dict) -> dict | None:
+        """대본의 바탕이 된 글. 넣어 둔 연습 대본은 넣어 둔 연습 글에서 나왔다."""
+        if d.get("넣어 둔 것"):
+            return practice("연습_블로그.json")["초안"][0]
+        return next((x for x in self.rooms.by["블로그"].numbered("초안") if x["번호"] == d.get("글")), None)
 
     # ── 6-1 대본 ──
     def script(self, a):
@@ -182,31 +234,59 @@ class Video(Room):
         if log[-1]["고칠 것"] and log[-1]["누가"] == "프로그램" and any("장면마다" in str(b) for b in log[-1]["고칠 것"]):
             raise RuntimeError("영상 담당이 대본을 끝내지 못했습니다. 다시 눌러 주세요.")
         n = self.next_no("대본")
-        self.keep({"번호": n, "글": art["번호"], "글 제목": art["제목"], "제목": line(d.get("제목") or art["제목"], 40), "장면": [{"말": line(x["말"], 80), "그림": x.get("그림"), "낱말": x.get("낱말") or []} for x in d["장면"][:8]],
+        self.keep({"번호": n, "글": art["번호"], "글 제목": art["제목"], "제목": line(d.get("제목") or art["제목"], 40), "장면": [{"말": line(x["말"], 80), "그림": x.get("그림"), "낱말": x.get("낱말") or []} for x in d["장면"][:8]], "연습": bool(art.get("연습")),
                    "대본 검증": log, "남은 지적": log[-1]["고칠 것"], "쓴 때": now()})
         say(f"대본 {n}번을 썼습니다.")
         self.tell("영상 담당", f"30초 대본을 썼습니다: {art['제목']}")
         return n
 
     def say(self, a):
-        """대표가 대본의 말을 직접 고친다. 고치면 장면과 소리를 다시 맞춘다."""
+        """대표가 대본의 말을 직접 고친다. 고치면 장면과 소리를 다시 맞추고, 글에 없는 숫자가 생겼는지 프로그램이 본다."""
         self.idle()
         d = self.reel(a["번호"])
         says = [line(x, 80) for x in a.get("말") or []]
         if len(says) != len(d["장면"]) or not all(says):
             raise ValueError("비어 있는 문장이 있습니다.")
-        for x, s in zip(d["장면"], says):
-            x["말"] = s
-        for k in ("화면", "소리", "영상", "영상 검증"):
-            d.pop(k, None)
+        self.aside(d["번호"], "원본소리.*", "소리.wav")
+        self.stale(d, "화면", "소리", "틀린 자막 시험")
+        if says != [x["말"] for x in d["장면"]]:
+            d["장면"] = [x if x["말"] == s else refit(x, s) for x, s in zip(d["장면"], says)]
+            art = self.source(d)
+            d["남은 지적"], d["고친 뒤 대조 안 함"] = unknown(art, says) if art else [], True
         self.keep(d)
         return {"ok": True}
 
+    def recheck(self, a):
+        """대표가 고친 대본을 검증 담당이 글과 다시 대조한다. 고치지는 않고 짚기만 한다."""
+        d = self.reel(a["번호"])
+        art = self.source(d)
+        if not art:
+            raise ValueError("이 대본의 바탕이 된 글을 찾지 못했습니다.")
+
+        def work(say):
+            says = [x["말"] for x in d["장면"]]
+            bad, who = unknown(art, says), "프로그램"
+            if not bad:
+                say("검증 담당이 고친 대본을 글과 대조합니다.", check.WHO)
+                bad, who = check.script(self, art, [{"말": x["말"], "그림": g} for x, g in zip(d["장면"], self.art(d))])["고칠 것"], check.WHO
+            now_ = self.reel(d["번호"])
+            if [x["말"] for x in now_["장면"]] != says:
+                raise RuntimeError("대조하는 동안 말이 바뀌었습니다. 다시 눌러 주세요.")
+            now_["대본 검증"] = [*(now_.get("대본 검증") or []), {"누가": who, "고칠 것": bad, "때": now()}][-8:]
+            now_["남은 지적"] = bad
+            now_.pop("고친 뒤 대조 안 함", None)
+            self.keep(now_)
+            say(f"대본에서 {len(bad)}곳을 짚었습니다." if bad else "고친 대본이 글과 맞습니다.")
+        return self.start("대본 다시 대조하기", work, check.WHO)
+
     # ── 6-2 장면 ──
+    def art(self, d: dict) -> list:
+        return d.get("화면") or [next(iter(choices(x).values())) for x in d["장면"]]
+
     def play(self, d: dict) -> dict:
         """scene.html이 읽는 모양."""
         times = (d.get("소리") or {}).get("시각") or film.guess([x["말"] for x in d["장면"]])
-        art = d.get("화면") or [next(iter(choices(x).values())) for x in d["장면"]]
+        art = self.art(d)
         return {"제목": d["제목"], "장면": [{"자막": x["말"].rstrip(".,"), "그림": g, "시작": s, "끝": e} for x, g, (s, e) in zip(d["장면"], art, times)]}
 
     def scenes(self, a):
@@ -219,7 +299,7 @@ class Video(Room):
             seen[k] = seen.get(k, 0) + 1
             out.append(c[k])
         d["화면"] = out
-        d.pop("영상", None)
+        self.stale(d)
         self.keep(d)
         self.c.log(self.name, "프로그램", "화면 만들기", f"장면 {len(out)}개")
         return {"ok": True}
@@ -234,7 +314,7 @@ class Video(Room):
         if a.get("종류") not in c:
             raise ValueError("이 장면에서는 고를 수 없는 그림입니다.")
         d["화면"][i] = c[a["종류"]]
-        d.pop("영상", None)
+        self.stale(d)
         self.keep(d)
         return {"ok": True}
 
@@ -246,8 +326,10 @@ class Video(Room):
             raise ValueError("속도는 0.7배에서 2배 사이로 골라 주세요.")
         kind = a.get("종류") if a.get("종류") in ("내 녹음", "받은 mp3", "연습 소리", "넣어 둔 소리") else "받은 mp3"
         box, says, music = self.folder(d["번호"]), [x["말"] for x in d["장면"]], bool(a.get("배경"))
-        old = next(iter(box.glob("원본소리.*")), None)
+        old, new = next(iter(box.glob("원본소리.*")), None), None
         self.idle()
+        for p in box.glob("새소리*"):  # 지난번에 처리하지 못한 파일
+            p.unlink(missing_ok=True)
         if kind == "넣어 둔 소리":
             if not old:
                 raise ValueError("넣어 둔 소리가 없습니다. 소리 파일을 골라 주세요.")
@@ -257,25 +339,34 @@ class Video(Room):
             ext = Path(str(a.get("이름") or "")).suffix.lower()
             if ext not in (".mp3", ".m4a", ".wav", ".webm", ".ogg", ".aac", ".mp4", ".flac"):
                 raise ValueError("mp3, m4a, wav 파일을 골라 주세요.")
-            for p in box.glob("원본소리.*"):
-                p.unlink()
-            old = box / f"원본소리{ext}"
-            old.write_bytes(raw)
+            new = box / f"새소리{ext}"
+            new.write_bytes(raw)
 
         def work(say):
-            nonlocal old
+            nonlocal new
             if kind == "연습 소리":
-                for p in box.glob("원본소리.*"):
-                    p.unlink()
-                old = box / "원본소리.wav"
-                film.beeps(says, old)
+                new = box / "새소리.wav"
+                film.beeps(says, new)
             say("문장 사이의 쉬는 곳을 찾아 자막 시각을 맞춥니다.")
-            times, sure = film.align(old, says, speed)
-            film.mix(old, speed, times[-1][1], box / "소리.wav", music)
+            done = box / "새소리_맞춤.wav"
+            try:
+                times, sure = film.align(new or old, says, speed)
+                film.mix(new or old, speed, times[-1][1], done, music)
+            except BaseException:  # 읽지 못한 소리다. 앞에 넣은 녹음은 건드리지 않는다
+                for p in box.glob("새소리*"):
+                    p.unlink(missing_ok=True)
+                raise
             now_ = self.reel(d["번호"])
+            self.stale(now_)
+            if new:  # 새 소리를 끝까지 처리한 뒤에만 바꾼다. 앞의 녹음은 하나뿐인 원본일 수 있어 지우지 않는다
+                if (now_.get("소리") or {}).get("종류") == "연습 소리":
+                    for p in box.glob("원본소리.*"):
+                        p.unlink()
+                else:
+                    self.aside(d["번호"], "원본소리.*")
+                os.replace(new, box / f"원본소리{new.suffix}")
+            os.replace(done, box / "소리.wav")
             now_["소리"] = {"종류": kind, "속도": speed, "배경": music, "시각": times, "맞음": sure, "초": times[-1][1], "때": now()}
-            now_.pop("영상", None)
-            now_.pop("영상 검증", None)
             self.keep(now_)
             say(f"{times[-1][1]:.1f}초짜리 소리를 넣었습니다." + ("" if sure else " 문장 사이를 또렷이 찾지 못해 글자 수로 나눴습니다. [미리 보기]로 확인해 주세요."))
         return self.start("음성 넣기", work, "프로그램")
@@ -295,9 +386,10 @@ class Video(Room):
             now_ = self.reel(d["번호"])
             now_["영상"] = {**r, "소리": bool(snd), "넘침": bad, "때": now(), "자막": [x["자막"] for x in s["장면"]], "시각": [(x["시작"], x["끝"]) for x in s["장면"]]}
             now_.pop("영상 검증", None)
+            now_.pop("봄", None)
             self.keep(now_)
             say(f"{r['초']}초 영상을 {r['만든 초']:.0f}초 만에 뽑았습니다.")
-            self.tell("영상 담당", f"영상을 뽑았습니다. 보고 유튜브에 직접 올려 주세요: {d['제목']}")
+            self.tell("영상 담당", f"연습 영상을 뽑았습니다. 유튜브에 올리면 비공개로 두세요: {d['제목']}" if self.drill(d) else f"영상을 뽑았습니다. 보고 유튜브에 직접 올려 주세요: {d['제목']}")
         return self.start("영상 뽑기", work, "영상 담당")
 
     # ── 6-4 검증 ──
@@ -394,6 +486,7 @@ class Video(Room):
         p = practice("연습_영상.json")
         d = next((x for x in self.numbered("대본") if x.get("넣어 둔 것")), None)
         n = d["번호"] if d else self.next_no("대본")
+        self.aside(n, "영상.mp4", "원본소리.*")
         self.keep({**p, "번호": n, "연습": True, "넣어 둔 것": True, "쓴 때": now()})
         self.c.log(self.name, "대표", "연습 자료로 하기", "연습 대본 한 편을 넣었습니다")
         return {"ok": True}
@@ -403,11 +496,11 @@ class Video(Room):
         out = []
         for d in self.numbered("대본")[::-1][:12]:
             box = self.path(f"영상{d['번호']}")
-            out.append({**d, "고를 수 있는 그림": [list(choices(x)) for x in d["장면"]], "초": round(self.play(d)["장면"][-1]["끝"], 1), "파일": f"/c/file/video/{d['번호']}/영상.mp4" if d.get("영상") and (box / "영상.mp4").exists() else "", "폴더": str(box)})
-        return {"글": [{"번호": x["번호"], "제목": x["제목"]} for x in blog.numbered("초안")[::-1] if x["상태"] == "승인"], "영상": out, "조회 표": load(self.path("조회표.json")), "녹음 가능": bool(film.tool("ffmpeg"))}
+            out.append({**d, "연습": self.drill(d), "고를 수 있는 그림": [list(choices(x)) for x in d["장면"]], "초": round(self.play(d)["장면"][-1]["끝"], 1), "파일": f"/c/file/video/{d['번호']}/영상.mp4" if d.get("영상") and (box / "영상.mp4").exists() else "", "폴더": str(box)})
+        return {"글": [{"번호": x["번호"], "제목": x["제목"], "연습": bool(x.get("연습"))} for x in blog.numbered("초안")[::-1] if x["상태"] == "승인"], "영상": out, "조회 표": load(self.path("조회표.json")), "녹음 가능": bool(film.tool("ffmpeg"))}
 
     def todo(self) -> list:
-        return [{"부서": self.name, "글": f"이 영상을 보고 유튜브에 올릴지 정해 주세요: {d['제목']}", "번호": d["번호"]} for d in self.numbered("대본") if d.get("영상") and not d.get("봄")]
+        return [{"부서": self.name, "글": f"연습 영상을 확인해 주세요. 유튜브에 올리면 비공개로 둡니다: {d['제목']}" if self.drill(d) else f"이 영상을 보고 유튜브에 올릴지 정해 주세요: {d['제목']}", "번호": d["번호"]} for d in self.numbered("대본") if d.get("영상") and not d.get("봄")]
 
     def scene(self, q) -> tuple:
         """[미리 보기]. 뽑기 전에 같은 화면을 브라우저에서 움직여 본다."""

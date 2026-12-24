@@ -57,7 +57,9 @@ class Mine(Room):
         return practice("연습_내부서.json")
 
     def practice(self, a=None):
-        return self.make({**practice("연습_내부서.json"), "연습": True})
+        x = practice("연습_내부서.json")
+        old = next((d for d in self.all() if d.get("연습") and d["이름"] == x["이름"]), None)  # 연습 부서는 새로 늘리지 않고 다시 만든다
+        return self.make({**x, "연습": True, **({"번호": old["번호"]} if old else {})})
 
     def make(self, a):
         """새로 만들거나, 번호가 있으면 고친다."""
@@ -71,7 +73,11 @@ class Mine(Room):
             raise ValueError("시험 문제 다섯 개와 정답을 모두 적어 주세요. 정답은 답에 꼭 들어갈 말이나 '대표에게 물어보기'입니다.")
         who = re.sub(r"(부서|팀|담당)$", "", name).strip() or name
         L = self.all()
-        same = next((x for x in L if x["이름"] == name or x["번호"] == a.get("번호")), None)
+        same = next((x for x in L if x["번호"] == a.get("번호")), None)
+        if a.get("번호") and not same:
+            raise ValueError("고칠 부서를 찾지 못했습니다. 화면을 새로 고쳐 주세요.")
+        if any(x["이름"] == name and x is not same for x in L):  # 이름이 같다고 있던 부서를 덮어쓰지 않는다
+            raise ValueError("같은 이름의 부서가 이미 있습니다. 다른 이름을 적어 주세요. 있던 부서를 고치려면 그 부서의 [고치기]를 눌러 주세요.")
         n = same["번호"] if same else max([x["번호"] for x in L], default=0) + 1
         d = {**(same or {"점수": [], "일": []}), "번호": n, "이름": name, "직원": same["직원"] if same else f"{who} 담당", "할 일": todo, "읽을 자료": read, "물어볼 일": asks, "시험": q, "연습": bool(a.get("연습")), "고친 때": now()}
         if not same and d["직원"] in [x["직원"] for x in L]:

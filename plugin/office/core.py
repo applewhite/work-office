@@ -289,13 +289,41 @@ def quote_text(q: dict) -> str:
 
 
 # ── 마지막 확인: 검증 담당이 통과시켜도 여기서 걸리면 '보낼 준비 됨'이 되지 않는다 ──
-def amounts(text: str) -> set:
-    """글에 나온 원 단위 금액. '145만 원', '1,450,000원'을 같은 숫자로 읽는다."""
+def amounts(text: str, least: int = 1000) -> set:
+    """글에 나온 원 단위 금액. '145만 원', '1,450,000원'을 같은 숫자로 읽는다. 1,000원보다 싼 것을 파는 곳에서는 least를 낮춰 부른다."""
     found = set()
     for m in re.finditer(r"(?<![\d,])(?:(\d[\d,]*)\s*만\s*)?(?:(\d[\d,]*)\s*)?원", text):
         if m[1] or m[2]:
             found.add(int((m[1] or "0").replace(",", "")) * 10000 + int((m[2] or "0").replace(",", "")))
-    return {x for x in found if x >= 1000}
+    return {x for x in found if x >= least}
+
+
+def spotted(said: list, trap: dict) -> bool:
+    """[틀린 금액으로 시험하기]에서 검증 담당이 심은 금액을 찾았나. 맞는 합계를 적었거나, 심은 금액이 틀렸다고 적었을 때만 찾은 것이다."""
+    won = lambda x: amounts(x, 1) | {int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*\d", x)}
+    return any(trap["맞는 금액"] in won(x) or trap["심은 금액"] in won(x) and re.search(r"틀[리렸린립]|맞지|다르|다릅|다른|달라|잘못|아니|아닙|어긋|오류|차이|초과|[많높크]습니다|더 (많|높|크|적|낮|작)", x) for x in said)
+
+
+def costs(quote: dict) -> set:
+    """이 주문의 견적에 나온 값: 단가, 품목 금액, 추가, 인쇄비, 상품 금액, 합계."""
+    return {v for x in quote["품목"] for v in (x["단가"], x["금액"])} | {x["금액"] for x in quote.get("추가") or []} | {quote["상품 금액"], quote["합계"], (quote["인쇄비"] or {}).get("금액")}
+
+
+def stray(text: str, quote: dict, table: dict, least: int) -> set:
+    """단가표에는 있지만 이 주문의 값이 아닌 단가와 인쇄비. '300개부터는 개당 7,000원'처럼 그 값이 드는 조건을 같은 문장에 적었으면 뺀다."""
+    mine, own, out = {x["상품"] for x in quote["품목"]}, costs(quote), set()
+    word = lambda name: set(re.findall(r"[가-힣]{2,}|[A-Za-z]{3,}", name))
+    ours = set().union(*map(word, mine)) if mine else set()  # 두 상품의 이름에 함께 든 말로는 어느 상품인지 알 수 없다
+    for s in re.split(r"(?<=[.?!])\s+|\n", text):
+        many = {int(n.replace(",", "")) for n in re.findall(r"(\d[\d,]*)\s*(?:개|~|-|–|부터|이상)", s)}
+        for w in amounts(s, least) - own:
+            ways = [name in quote["수량별 개당 가격"] or (bool({lo, hi} & many) if name in mine else name in text or any(t in text for t in word(name) - ours))
+                    for name, rows in table["상품"].items() for lo, hi, won in rows if won == w]
+            ways += [not quote["인쇄비"] or bool(re.search(rf"(?<!\d){c}\s*(가지|색|도)|(?<![가-힣]){' 한두세네'[c] if 0 < c < 5 else c}\s*(가지|색)", s)) for c, won in table["인쇄비"].items() if won == w]
+            ways += [name in text for name, won in table["추가"].items() if won == w]
+            if ways and not any(ways):
+                out.add(w)
+    return out
 
 
 def rates(boss: list) -> list:
@@ -340,15 +368,23 @@ def check(root: Path, n: int) -> list:
         bad.append("대표가 정할 것이 남았는데 대표의 답이 없습니다: " + ", ".join(memo["대표가 정할 것"]))
     if len(rates(boss)) > 1:
         bad.append(f"대표의 답에 할인율이 둘 이상 있습니다: {' / '.join(f'{x:g}%' for x in rates(boss))}")
-    said = set().union(*[amounts(b) for b in boss]) if boss else set()  # 대표가 직접 말한 금액
+    fine = {won for rows in table["상품"].values() for _, _, won in rows} | set(table["인쇄비"].values()) | set(table["추가"].values())
+    least = 1 if any(0 < w < 1000 for w in fine) else 1000
+    said = set().union(*[amounts(b, least) for b in boss]) if boss else set()  # 대표가 직접 말한 금액
     cut = set(discounts(quote, boss).values())
-    fine = {won for rows in table["상품"].values() for _, _, won in rows} | set(table["인쇄비"].values()) | set(table["추가"].values()) | said | cut
+    fine |= said | cut
     if quote:
         fine |= {x["금액"] for x in quote["품목"]} | {v for v in (quote["상품 금액"], quote["합계"]) if v} | {quote["합계"] - w for w in cut} | {quote["상품 금액"] - quote["합계"] + w for w in cut if goods_only(boss)}
-    wrong = sorted(amounts(text) - fine)
+    wrong = sorted(amounts(text, least) - fine)
     if wrong:
         bad.append("견적 계산에 없는 금액이 있습니다: " + ", ".join(f"{w:,}원" for w in wrong))
-    if quote and quote["합계"] and not amounts(text) & ({quote["합계"]} | cut | said):
+    other = sorted(stray(text, quote, table, least) - said - cut) if quote else []
+    if other:
+        bad.append("이 주문의 단가나 인쇄비가 아닌 금액이 있습니다: " + ", ".join(f"{w:,}원" for w in other))
+    if cut:  # 할인을 허락했으면 할인 전 합계만 적은 답장은 보내지 않는다. 대표가 말한 금액이 견적에 있는 값이면 합계로 보지 않는다
+        if not amounts(text, least) & (cut | said - costs(quote)):
+            bad.append(f"할인한 합계 {min(cut):,}원이 답장에 없습니다.")
+    elif quote and quote["합계"] and not amounts(text, least) & ({quote["합계"]} | said):
         bad.append(f"견적 합계 {quote['합계']:,}원이 답장에 없습니다.")
     if re.search(r"https?://|www\.|[\w.+-]+@[\w-]+\.\w", text):
         bad.append("답장에 인터넷 주소나 메일 주소가 들어 있습니다. 고객이 적은 주소를 옮겨 쓰지 않습니다.")

@@ -5,7 +5,7 @@ import json
 import re
 
 from .analysis import TAG
-from .common import load, now, save
+from .common import load, now, particle, save
 
 WAYS = ["기업분석→블로그", "블로그→영상"]
 MARKET = re.compile(r"주가|시세|현재가|평가금액|잔고|수익률|시가총액")
@@ -15,7 +15,8 @@ def gate(x: dict) -> str:
     """막는 까닭. 넘겨도 되면 빈 글. 공시에서 왔고, 원문 주소가 있고, 검증 담당이 대조한 숫자만 지나간다."""
     if x.get("갈래") != "공시" or MARKET.search(x.get("이름", "")):
         return "증권사 시세와 잔고는 다른 부서로 넘기지 않습니다."
-    if not str(x.get("주소", "")).startswith("http"):
+    L = x.get("주소")
+    if not L or not all(str(u).startswith("http") for u in (L if isinstance(L, list) else [L])):
         return "원문 주소가 없는 숫자입니다."
     if x.get("대조") is not True:
         return "검증 담당이 원문 숫자표와 대조하지 않은 숫자입니다."
@@ -66,22 +67,24 @@ class Handoff:
         self.c.check()
         r = self.rooms.by["기업분석"].report(n)
         F, used = r["숫자"], []
-        for t in TAG.findall(json.dumps(r["원고"], ensure_ascii=False)):
+        for t in TAG.findall(json.dumps({k: r["원고"].get(k) for k in ("제목", "한 줄 요약", "절")}, ensure_ascii=False)):  # '더 볼 것'의 숫자는 넘기지 않는다
             if t.strip() in F and t.strip() not in used:
                 used.append(t.strip())
         ok = (r.get("검증") or {}).get("통과") is True
-        items = [{"이름": k, "값": F[k]["값"], "주소": F[k]["출처"][-1][1], "갈래": "공시", "대조": ok} for k in used[:16]]
+        items = [{"이름": k, "값": F[k]["값"], "주소": list(dict.fromkeys(u for _, u in F[k]["출처"])), "갈래": "공시", "대조": ok} for k in used]
         sent, stopped = self.split(items)
         if not sent:
             return self.note(WAYS[0], key, f"{r['회사']} 보고서", [], stopped, "넘길 수 있는 숫자가 없습니다", ok=False)
         by = {}
         for x in sent:
             name, y = x["이름"].split("@")
-            by.setdefault(x["주소"], []).append(f"{y}년 {name}: {x['값']}")
+            for u in x["주소"][:-1]:  # 증가율처럼 두 해의 원문으로 셈한 숫자
+                by.setdefault(u, []).append(f"{y}년 {name}{particle(name, '을')} 셈할 때 함께 쓴 앞 해의 원문")
+            by.setdefault(x["주소"][-1], []).append(f"{y}년 {name}: {x['값']}")
         blog = self.rooms.by["블로그"]
         old = load(blog.path("글감.json"), []) or []
         m = max([x["번호"] for x in old], default=0) + 1
-        save(blog.path("글감.json"), old + [{"번호": m, "제목": f"공시로 보는 {r['회사']}의 매출과 이익", "왜": "기업분석 부서가 공시 원문의 숫자와 대조한 자료입니다. 투자 의견은 쓰지 않습니다.", "때": now(), "넘겨받음": "기업분석", "연습": bool(r.get("연습")),
+        save(blog.path("글감.json"), old + [{"번호": m, "제목": f"공시로 보는 {r['회사']}의 매출과 이익", "왜": "기업분석 부서의 보고서에서 공시 숫자표와 대조한 숫자입니다. 원문은 출처를 열어 확인해 주세요. 투자 의견은 쓰지 않습니다.", "때": now(), "넘겨받음": "기업분석", "연습": bool(r.get("연습")),
                                              "출처": [{"주소": u, "제목": f"{r['회사']} 공시 원문", "확인한 사실": f} for u, f in by.items()]}])
         then = f"블로그에 글감 {m}번이 생겼습니다"
         if blog.has("글쓰기 담당") and not blog.busy():

@@ -23,7 +23,7 @@ FACE = {"접수 담당": ":inbox_tray:", "견적 담당": ":abacus:", "답장 �
 ROOMS = {"블로그": ":memo:", "영상": ":clapper:", "자산관리": ":bank:", "기업분석": ":bar_chart:"}
 WHY = {"invalid_auth": "봇 토큰이 맞지 않습니다. xoxb-로 시작하는 토큰을 다시 복사해 주세요.", "not_authed": "봇 토큰이 비어 있습니다.",
        "account_inactive": "이 앱은 Slack에서 지워졌습니다.", "token_revoked": "봇 토큰이 취소됐습니다. 앱을 다시 설치해 주세요.",
-       "missing_scope": "앱의 권한이 모자랍니다. 이 카드의 [Slack 앱 만들기]로 앱을 다시 만들어 주세요.", "ratelimited": "Slack이 잠시 쉬어 달라고 합니다. 조금 뒤에 다시 눌러 주세요."}
+       "missing_scope": "앱의 권한이 모자랍니다. Slack 앱 설정의 [OAuth & Permissions]에서 빠진 권한을 더하고 앱을 다시 설치한 다음, 봇 토큰을 넣고 [Slack 연결]을 다시 눌러 주세요.", "ratelimited": "Slack이 잠시 쉬어 달라고 합니다. 조금 뒤에 다시 눌러 주세요."}
 MANIFEST = {
     "display_information": {"name": "AI Office", "description": "AI 직원이 한 일을 올리고 대표의 답을 받습니다."},
     "features": {"bot_user": {"display_name": "ai-office", "always_online": True}},
@@ -31,6 +31,7 @@ MANIFEST = {
     "settings": {"org_deploy_enabled": False, "socket_mode_enabled": False, "token_rotation_enabled": False},
 }
 APP_LINK = "https://api.slack.com/apps?" + urllib.parse.urlencode({"new_app": 1, "manifest_json": json.dumps(MANIFEST, ensure_ascii=False, separators=(",", ":"))})
+PRIVATE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<!\d)\d{6}\s?-\s?[1-8]\d{6}(?!\d)|(?<!\d)0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}(?!\d)", re.A)  # 메일 주소, 주민등록번호, 전화번호 모양
 esc = lambda s: str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
@@ -113,7 +114,8 @@ class Slack:
 
     # ── 올리기 ──
     def post(self, who: str, text: str, thread: str | None = None, room: str = "") -> str:
-        r = self.call("chat.postMessage", channel=self.room_id(), text=esc(text)[:3500], username=f"{who} · {room}" if room and room != "고객 응대" else who,
+        self.company.check()  # 멈춘 동안에는 밖으로 글을 내보내지 않는다
+        r = self.call("chat.postMessage", channel=self.room_id(), text=esc(PRIVATE.sub("●●●", self.keys.hide(str(text or ""))))[:3500], username=f"{who} · {room}" if room and room != "고객 응대" else who,
                       icon_emoji=FACE.get(who) or ROOMS.get(room, ":robot_face:"), thread_ts=thread, unfurl_links=False, unfurl_media=False)
         return r["ts"]
 
@@ -132,8 +134,12 @@ class Slack:
         if not self.on() or not e.get("n"):
             return
         n, seat, kind = e["n"], e.get("seat"), e["type"]
-        if office.last(n, "mail").get("trap"):
+        mail = office.last(n, "mail")
+        if mail.get("trap"):
             return
+        if office.key != "work" or mail.get("box") and not mail.get("practice"):  # 진짜 고객의 글일 수 있다. 번호만 알리고 내용은 사무실에서 본다
+            say = {"hold": "에 대표님이 정할 일이 있습니다. 사무실에서 답해 주세요.", "clear": "의 답장이 보낼 준비가 됐습니다.", "mailed": "의 답장을 시험용 주소로 보냈습니다.", "drop": "의 답장을 보내지 않았습니다. 사무실에서 확인해 주세요."}.get(kind)
+            return self.put(f"{seat} 담당" if seat else "메일함", f"{'@대표 ' if kind == 'hold' else ''}{office.title} 메일 {n}번{say}", key=f"{office.key}:{n}") if say else None
         who, key = f"{seat} 담당" if seat else "메일함", f"{office.key}:{n}"
         say = {"assign": f"메일 {n}번을 맡았습니다.", "done": e.get("text"), "clear": "확인을 마쳤습니다. 보낼 준비가 됐습니다.", "back": "고칠 것이 있어 답장 담당에게 돌려보냈습니다.", "mailed": e.get("text"), "drop": e.get("text")}.get(kind)
         if kind == "hold":
@@ -164,7 +170,7 @@ class Slack:
                 if self.on() and not self.company.stopped:
                     self.watch_asks()
                 continue
-            if not self.on() or self.company.stopped:  # 멈춘 동안에는 밖으로 글을 내보내지 않는다
+            if not self.on() or self.company.stopped:
                 continue
             try:
                 key = t.get("key")
@@ -179,7 +185,7 @@ class Slack:
                 self.keep()
                 self.error = ""
             except Exception as exc:
-                self.error = self.keys.hide(f"{exc}")
+                self.error = "" if type(exc).__name__ == "Stopped" else self.keys.hide(f"{exc}")
             stop.wait(1.1)  # 한 채널에는 1초에 한 번쯤만 올릴 수 있다
 
     # ── 대표의 답 읽기 ──

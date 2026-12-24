@@ -77,6 +77,7 @@ class Hermes:
         self.fake = os.environ.get("WORK_OFFICE_TEST_AI", "")  # AI를 부르지 않는 시험(tests/real_hermes.py)에서만 쓰는 가짜 AI의 주소
         self.making, self.sign = threading.Lock(), None
         self.prefix, self.data = "office-", None  # 사무실을 열 때 정해진다
+        self.model = "gpt-6-luna"  # 연결을 확인할 때와 도우미가 쓰는 모델. 수강생이 다른 모델로 확인해서 되면 그것으로 바뀐다
         self.link = "checking"  # ChatGPT 연결: checking 확인 중, need 로그인 필요, ok 연결됨, bad 이 계정으로는 안 됨
 
     @classmethod
@@ -159,18 +160,24 @@ class Hermes:
 
     def ask(self, pid: str, text: str, tries: int = 1) -> str:
         """직원에게 한마디를 듣는다. -t로 도구를 정하면 켜 둔 게이트웨이가 새 직원의 도구 이름을 몰라 실패한다."""
-        for left in range(tries - 1, -1, -1):
+        end = time.time() + 75
+        while True:
             try:
                 out = self.run("-p", pid, "chat", "-Q", "-q", text, timeout=90)
                 break
             except subprocess.TimeoutExpired:  # 느린 컴퓨터에서 Hermes가 켜지다 멈추는 일이 드물게 있다
-                if not left:
+                tries -= 1
+                if tries < 1:
                     raise
+            except RuntimeError as exc:  # 켜진 Hermes가 방금 만든 직원 폴더를 아직 모른다. 30초 안에 알아본다
+                if "Gateway" not in f"{exc}" or time.time() > end:
+                    raise
+                time.sleep(3)
         return " ".join(x.strip() for x in out.splitlines() if x.strip() and not x.startswith("session_id:"))
 
-    def think(self, text: str, model: str = "gpt-6-luna") -> str:
+    def think(self, text: str) -> str:
         """도구 없는 도우미에게 긴 글을 주고 답을 받는다. 시험 메일을 짓거나 지침서를 고칠 때 쓴다."""
-        pid = self.prefix + "helper"
+        pid, model = self.prefix + "helper", self.model
         self.ensure(pid, "지침서 도우미", self.data, model)
         (self.profile(pid) / "SOUL.md").write_text("당신은 작은 회사의 업무 지침서와 시험 문제를 다루는 도우미입니다. 시킨 모양대로만 답합니다.\n", encoding="utf-8")
         (self.profile(pid) / "config.yaml").write_text(self.config(model), encoding="utf-8")
@@ -216,14 +223,21 @@ class Hermes:
     def logged_in(self) -> bool:
         return bool(self.fake) or "openai-codex: logged in" in self.run("auth", "status", "openai-codex")
 
-    def connect(self, pid: str) -> None:
-        """로그인돼 있는지 보고, AI에게 한마디를 시켜 이 계정으로 일할 수 있는지까지 확인한다."""
+    def connect(self, pid: str, talk: bool = True) -> None:
+        """로그인돼 있는지 보고, AI에게 한마디를 시켜 이 계정으로 일할 수 있는지까지 확인한다. talk가 거짓이면 로그인만 보고 AI를 부르지 않는다."""
         self.link, end = "checking", time.time() + 75
         while True:
             try:
                 if not self.logged_in():
                     self.link = "need"
                     return
+                if not talk:
+                    self.link = "ok"
+                    return
+                if self.model != "gpt-6-luna":  # 직원 폴더의 설정은 건드리지 않고 도우미 자리로 물어본다
+                    pid = self.prefix + "helper"
+                    self.ensure(pid, "지침서 도우미", self.data, self.model)
+                    (self.profile(pid) / "config.yaml").write_text(self.config(self.model), encoding="utf-8")
                 if not self.ask(pid, "연결을 확인합니다. '네'라고만 답해 주세요."):
                     raise RuntimeError("AI의 답이 비어 있음")
                 self.link = "ok"
@@ -249,7 +263,7 @@ class Hermes:
             self.link = "need"
             with open(self.logs / "login.log", "wb") as log:
                 self.sign = subprocess.Popen([*self.command, "auth", "add", "openai-codex", "--browser"], env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **QUIET)
-        return {"state": self.link, "open": bool(self.sign and self.sign.poll() is None)}
+        return {"state": self.link, "model": self.model, "open": bool(self.sign and self.sign.poll() is None)}
 
     def stop_login(self) -> None:
         if self.sign and self.sign.poll() is None:

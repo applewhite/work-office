@@ -18,7 +18,7 @@ from .blog import Blog
 from .common import HERE, WEB, load, locked, practice
 from .links import Handoff
 from .mine import Mine
-from .office import Whole
+from .office import Whole, row_key
 from .video import Video
 
 WAIT, MOST = 10, 60_000_000
@@ -94,7 +94,8 @@ class Rooms:
             if path == "/c/replay":
                 return 200, practice("연습_하루.json")
             if path == "/c/week":
-                return 200, practice("연습_일주일.json") if q.get("practice") else {"줄": [{"날": r["때"][5:10], "요일": "", "때": r["때"][11:16], **{k: r[k] for k in ("부서", "직원", "일", "결과", "됨")}, "대표의 메모": ""} for r in self.c.logs(days=7)][-300:]}
+                wrong = load(self.c.data / "회사" / "틀린일.json", {}) or {}
+                return 200, practice("연습_일주일.json") if q.get("practice") else {"줄": [{"열쇠": row_key(r), "틀림": row_key(r) in wrong, "날": r["때"][5:10], "요일": "", "때": r["때"][11:16], **{k: r[k] for k in ("부서", "직원", "일", "결과", "됨")}, "대표의 메모": wrong.get(row_key(r), "")} for r in self.c.logs(days=7)][-300:]}
             if path == "/c/video/scene":
                 return self.by["영상"].scene(q)
             if path.startswith("/c/site"):

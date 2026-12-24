@@ -81,10 +81,7 @@ class KeysPage:
         m = self.mail
         if do == "넣기":
             if m.get()["방식"] and set(values) == {"시험용 받는 주소"}:
-                if not m.address(values["시험용 받는 주소"]):
-                    raise ValueError("시험용 받는 주소는 메일 주소 하나만 적어 주세요.")
-                self.keys.put("메일함", values)
-                return {"말": "시험용 받는 주소를 넣었습니다."}
+                return m.aim(values["시험용 받는 주소"])
             return m.connect(values)
         if do == "지우기":
             m.off()
@@ -94,7 +91,7 @@ class KeysPage:
         if do == "시험하기":
             return m.test()
         if do in ("자동 발송 켜기", "자동 발송 끄기"):
-            return m.auto(do.endswith("켜기"))
+            return m.auto(do.endswith("켜기"), values.get("시험용 받는 주소", ""))
         raise ValueError("없는 버튼입니다.")
 
     def of_slack(self, do: str, values: dict) -> dict:
@@ -116,6 +113,7 @@ class KeysPage:
     def store(self, card: str, do: str, values: dict, look, said: str) -> dict:
         if do == "지우기":
             self.keys.drop(card)
+            self.forget(card)
             self.company.log("회사 전체", "대표", f"{card} 지움")
             return {"말": f"{card} 카드에 넣은 것을 지웠습니다."}
         all_ = self.need(card, values)
@@ -126,8 +124,14 @@ class KeysPage:
             raise ValueError("없는 버튼입니다.")
         look(all_)
         self.keys.put(card, values)
+        self.forget(card)
         self.company.log("회사 전체", "대표", f"{card} 넣음")
         return {"말": said}
+
+    def forget(self, card: str) -> None:
+        """앱키로 받아 둔 하루짜리 접근 허락. 키를 지우거나 바꾸면 함께 지운다."""
+        if card == "모의계좌":
+            (self.keys.path.parent / "모의허락.json").unlink(missing_ok=True)
 
     @staticmethod
     def look_paper(v: dict) -> None:
@@ -205,7 +209,7 @@ class KeysPage:
         code, got, text = self.wrangler(npx, "deployments", "list", "--name", name)
         there = True if code == 0 and isinstance(got, list) else False if re.search(r"10007|does not exist", text) else None
         self.rows.append(["올라갈 프로젝트", name + {True: " (이 계정에 있음)", False: " (이 계정에 없음)", None: " (이 계정에 있는지 확인하지 못함)"}[there]])
-        self.rows.append(["올라갈 주소", f"https://{site}" if site else f"https://{name}.○○○.workers.dev (○○○은 내 계정의 이름이고, 처음 올린 뒤에 보입니다)"])
-        return {"말": {True: "로그인돼 있고, 이 계정에 블로그가 있습니다. 아래 이름과 주소가 내 블로그가 맞는지 봐 주세요.",
+        self.rows.append(["내가 적은 주소", f"https://{site} (올린 뒤에 실제 주소와 같은지 봅니다)" if site else "적지 않음. 실제 주소는 처음 올린 뒤에 보입니다"])  # 올리기 전에 실제 주소를 읽어 오는 명령이 wrangler에 없다
+        return {"말": {True: "로그인돼 있고, 이 계정에 블로그가 있습니다. Cloudflare 화면에서 내 블로그의 이름과 주소를 아래와 견줘 주세요.",
                       False: "로그인돼 있지만 이 계정에는 이 이름의 블로그가 없습니다. 이대로 올리면 새 블로그가 생깁니다. 이름과 로그인한 계정을 다시 봐 주세요.",
                       None: "로그인돼 있습니다. 이 계정에 블로그가 있는지는 확인하지 못했습니다. Cloudflare의 [Workers & Pages]에서 직접 봐 주세요."}[there]}

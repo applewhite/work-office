@@ -125,13 +125,16 @@ class Fake(Box.Hermes):
         if "확인 번호" in text and (self.home / "답.txt").exists():
             t = (self.home / "답.txt").read_text(encoding="utf-8")
             if t == "실패": raise RuntimeError("종료 코드 1")
-            if t == "번호를 읽음": return "첫 줄은 이렇습니다. " + Path(re.search(r"파일은 (.+?)에 있습니다", text)[1]).read_text(encoding="utf-8").splitlines()[0]
+            if t.startswith("번호를 읽음"):  # 뒤에 글자를 붙이면 세 자리씩 그 글자로 띄어 말한다
+                line = (self.home.parent / re.search(r"파일은 (.+?)에 있습니다", text)[1]).read_text(encoding="utf-8").splitlines()[0]
+                return "첫 줄은 이렇습니다. " * (30 if t[6:] else 1) + re.sub(r"(\d{3})(\d{3})", rf"\1{t[6:]}\2", line)
             return t
         if "확인 번호" in text: return "그 폴더를 여는 도구가 없어 읽을 수 없습니다."
         if "연결을 확인" in text: return "네"
         if "평소에 하던 말입니다" in text: return self.rule(text)
         if "시험 메일을 지어" in text: return self.pairs(text)
         if "<<<\n" in text and "지침서" in text: g = text.split("<<<\n")[1].split("\n>>>")[0]; more = "- 로고 색이 세 가지 이상이면 대표에게 물어봅니다."; return json.dumps({"지침서": g + "\n" + more, "고친 것": [more]}, ensure_ascii=False)
+        if "첫 출근" in text and (self.home / "첫인사못함").exists(): raise RuntimeError("HTTP 400: 이 모델은 쓸 수 없음")
         return os.environ.get("FAKE_ANSWER") or "대표님, 안녕하세요. 오늘부터 일을 맡았습니다."
 
     def rule(self, text):
@@ -172,13 +175,14 @@ class Fake(Box.Hermes):
     def stop(self, job):
         self.event(job, "archived", "archived"); p = self.procs.get(job); p and p.poll() is None and p.terminate()
     def logged_in(self): return True
-    def connect(self, pid):
+    def connect(self, pid, talk=True):
+        with open(self.home / "확인한것.txt", "a", encoding="utf-8") as f: f.write(("AI에게 물음 " + getattr(self, "model", "") if talk else "로그인만") + "\n")
         if self.first != "ok": self.link, self.first = self.first, "ok"; return
         self.link = "ok"
     def login(self, start=False, change=False):
         if start or change:
             self.link = "again"
-        return {"state": self.link if self.link != "again" else "checking", "open": False}
+        return {"state": self.link if self.link != "again" else "checking", "model": getattr(self, "model", ""), "open": False}
 
 
 if __name__ == "__main__":

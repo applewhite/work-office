@@ -45,7 +45,7 @@ R = map_dev.bring("map_departments", map_dev.CO / "departments/__init__.py").ope
 F = Fake(c)
 mod = sys.modules["work_office_rooms"]
 sub = lambda n: sys.modules[f"work_office_rooms.{n}"]
-P = lambda path, **a: R.post("/c/" + path, a)
+P = lambda path, **a: R.post("/c/" + path, {**({"글표": next((x["글표"] for x in R.by["블로그"].state()["초안"] if x["번호"] == a["번호"]), "")} if path == "blog/approve" else {}), **a})  # 승인할 때는 화면처럼 방금 읽은 글의 표를 함께 보낸다
 S = lambda: R.state(-1)
 
 
@@ -149,7 +149,7 @@ c.keys.put("Cloudflare", {"프로젝트 이름": "work-company-blog"})
 sub("blog").tool = lambda name: "/fake/npx"
 cmd = blog.command("work-company-blog")
 conf = json.loads((blog.path("올리기") / "wrangler.json").read_text(encoding="utf-8"))
-ok("올리는 명령과 설정", cmd == ["/fake/npx", "--yes", "wrangler", "deploy", "--config", "wrangler.json"] and conf["assets"]["directory"] == "../공개" and conf["name"] == "work-company-blog", cmd)
+ok("올리는 명령과 설정", cmd == ["/fake/npx", "--yes", "wrangler", "deploy", "--config", "wrangler.json"] and conf["assets"]["directory"] == "인터넷" and conf["name"] == "work-company-blog", cmd)
 blocked("이상한 프로젝트 이름", lambda: blog.command("a; rm -rf /"), "영어 소문자")
 real, said = sub("blog").subprocess.run, {}
 
@@ -229,7 +229,7 @@ ok("블로그 주소를 통째로 넣어도 이름을 가려냄", c.keys.get("Cl
 fake_run.now = {"whoami": (0, json.dumps(ME, indent=2), ""), "deployments": (0, "[]", "")}
 r = kp.post("Cloudflare", {"do": "시험하기"})
 t = json.dumps(r, ensure_ascii=False)
-ok("연결 확인에 계정, 프로젝트, 주소가 보임", dict(r["본 것"]) == {"로그인한 계정": "Wo●●●", "로그인한 메일": "wo●●●", "올라갈 프로젝트": "my-blog (이 계정에 있음)", "올라갈 주소": "https://my-blog.kim.workers.dev"}, t)
+ok("연결 확인에 계정, 프로젝트, 주소가 보임", dict(r["본 것"]) == {"로그인한 계정": "Wo●●●", "로그인한 메일": "wo●●●", "올라갈 프로젝트": "my-blog (이 계정에 있음)", "내가 적은 주소": "https://my-blog.kim.workers.dev (올린 뒤에 실제 주소와 같은지 봅니다)"}, t)
 ok("계정 이름과 메일은 앞 두 글자만", "orkcompany" not in t and "example.com" not in t and "a" * 32 not in t)
 fake_run.now["deployments"] = (1, "", "This Worker does not exist on your account. [code: 10007]")
 r = kp.post("Cloudflare", {"do": "시험하기"})
@@ -313,7 +313,8 @@ P("asset/import", 이름="카드.csv", 파일=give("이용일,이용카드,가�
 t2 = S()["방"]["자산관리"]["거래"]
 ok("카드사 표도 읽음", t2["건"] == 2 and t2["버린 항목"] == ["이용카드"] and t2["보기"][1]["들어온 돈"] == 4500, t2)
 blocked("표가 아닌 파일", lambda: P("asset/import", 이름="a.csv", 파일=give(b"\x89PNG\x00\x00")), "")
-P("asset/practice")
+blocked("실제 거래는 한 번 더 눌러야 바뀜", lambda: P("asset/practice"), "한 번 더 눌러")
+P("asset/practice", 바꾸기=True)
 P("asset/sort")
 done("자산관리")
 P("asset/practice_balance")

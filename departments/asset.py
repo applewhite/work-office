@@ -15,8 +15,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
+from fractions import Fraction
 
-from .common import OPINION, Room, fill, half, line, load, now, page, practice, rows_of, save, won
+from .common import FUTURE, OPINION, Room, fill, half, line, load, now, page, practice, rows_of, save, won
 
 CATS = ["식비", "교통", "주거·통신", "구독", "쇼핑", "의료", "사업비", "수입", "이체"]
 ASK = "확인 필요"
@@ -42,7 +43,7 @@ class Broker:
         self.host, self.k, self.box = host or (test if re.fullmatch(r"http://127\.0\.0\.1:\d+", test) else HOST), keys, box
         n = re.sub(r"\D", "", keys.get("계좌번호", ""))
         if len(n) not in (8, 10):
-            raise ValueError("모의계좌 번호는 숫자 8자리입니다. [설정]의 모의계좌 카드를 다시 봐 주세요.")
+            raise ValueError("모의계좌 번호는 앞 8자리와 뒤 2자리를 더한 숫자 열 자리입니다. [설정]의 모의계좌 카드를 다시 봐 주세요.")
         self.no, self.kind = n[:8], n[8:] or "01"
 
     def call(self, path: str, params=None, body=None, head=None):
@@ -90,19 +91,35 @@ class Broker:
             fk, nk, more = j.get("ctx_area_fk100", ""), j.get("ctx_area_nk100", ""), "N"
             time.sleep(1.1)  # 모의 서버는 1초에 한 번만 받는다
         cash = won(out2.get("prvs_rcdl_excc_amt") or out2.get("dnca_tot_amt"))  # 이틀 뒤 결제까지 뺀 현금. 총평가금액이 이 값으로 계산된다
-        return {"이름": "모의계좌", "현금": cash, "합계": won(out2.get("tot_evlu_amt")), "종목": [{"이름": n, "평가금액": v, "수익률": half((v - c) * 100, c) if c else 0.0} for n, v, c in box.values()]}
+        return {"이름": "모의계좌", "현금": cash, "합계": won(out2.get("tot_evlu_amt")), "종목": [{"이름": n, "평가금액": v, "매입금액": c, "수익률": half((v - c) * 100, c) if c else 0.0} for n, v, c in box.values()]}
 
 
 def total(b: dict) -> int:
     return b["현금"] + sum(x["평가금액"] for x in b["종목"])
 
 
-def pct(part: int, whole: int) -> str:
-    """한도와 헷갈리지 않게 보여 준다. 30.04%를 30%라고 적지 않는다."""
+def pct(part: int, whole: int, limit=None, places: int = 0) -> str:
+    """한도와 헷갈리지 않게 보여 준다. 30.04%를 30%라고 적지 않고, 한도와 같아 보이면 다르게 보이는 자리까지 늘린다."""
     if not whole:
         return "0.0%"
-    s = half(part * 100, whole)
-    return f"{half(part * 100, whole, 2):.2f}%" if abs(part * 100 / whole - s) > 0.004 else f"{s:.1f}%"
+    x = Fraction(part * 100, whole)
+    places = places or (2 if abs(x - Fraction(str(half(part * 100, whole)))) > Fraction(4, 1000) else 1)
+    side = lambda v: 0 if limit is None else (v > Fraction(str(limit))) - (v < Fraction(str(limit)))
+    while places < 12 and side(Fraction(str(half(part * 100, whole, places)))) != side(x):
+        places += 1
+    return f"{half(part * 100, whole, places):.{places}f}%"
+
+
+def gain(x: dict, d=None) -> str:
+    """종목 하나의 수익률. 매입금액이 있으면 그것으로 셈하고, 연습용과 옛 잔고는 적힌 수익률을 쓴다."""
+    c = x.get("매입금액")
+    return pct(x["평가금액"] - c, c, None if d is None else -d, 1) if c else f"{x['수익률']:g}%"
+
+
+def lost(x: dict, d) -> bool:
+    """정한 기준보다 더 손해 났나. 반올림한 숫자가 아니라 금액으로 본다. 딱 그만큼은 아니다."""
+    c = x.get("매입금액")
+    return Fraction((x["평가금액"] - c) * 100, c) < -Fraction(str(d)) if c else x["수익률"] < -d
 
 
 def judge(b: dict, r: dict) -> list:
@@ -112,17 +129,23 @@ def judge(b: dict, r: dict) -> list:
         return out
     for x in b["종목"]:
         m = r.get("한 종목 최대 비중")
-        if m is not None and x["평가금액"] * 100 > m * t:
-            out.append({"규칙": "한 종목 최대 비중", "글": f"{x['이름']} 비중이 {pct(x['평가금액'], t)}입니다. 한도는 {m:g}%입니다."})
+        if m is not None and x["평가금액"] * 100 > Fraction(str(m)) * t:
+            out.append({"규칙": "한 종목 최대 비중", "글": f"{x['이름']} 비중이 {pct(x['평가금액'], t, m)}입니다. 한도는 {m:g}%입니다."})
         d = r.get("손실 점검 기준")
-        if d is not None and x["수익률"] < -d:
-            out.append({"규칙": "손실 점검 기준", "글": f"{x['이름']} 수익률이 {x['수익률']:g}%입니다. 다시 보기로 한 기준은 -{d:g}%입니다."})
+        if d is not None and lost(x, d):
+            out.append({"규칙": "손실 점검 기준", "글": f"{x['이름']} 수익률이 {gain(x, d)}입니다. 다시 보기로 한 기준은 -{d:g}%입니다."})
     c, k = r.get("현금 최소 비중"), r.get("최대 종목 수")
-    if c is not None and b["현금"] * 100 < c * t:
-        out.append({"규칙": "현금 최소 비중", "글": f"현금 비중이 {pct(b['현금'], t)}입니다. 적어도 {c:g}%를 두기로 했습니다."})
+    if c is not None and b["현금"] * 100 < Fraction(str(c)) * t:
+        out.append({"규칙": "현금 최소 비중", "글": f"현금 비중이 {pct(b['현금'], t, c)}입니다. 적어도 {c:g}%를 두기로 했습니다."})
     if k is not None and len(b["종목"]) > k:
         out.append({"규칙": "최대 종목 수", "글": f"종목이 {len(b['종목'])}개입니다. {k:g}개까지로 정했습니다."})
     return out
+
+
+def shown(b: dict, r: dict) -> dict:
+    """잔고표에 적을 비중과 수익률. 방과 보고서가 함께 쓴다."""
+    t, r = total(b), r or {}
+    return {"종목": [[pct(x["평가금액"], t, r.get("한 종목 최대 비중")), gain(x, r.get("손실 점검 기준"))] for x in b["종목"]], "현금": pct(b["현금"], t, r.get("현금 최소 비중"))}
 
 
 def trial(r: dict) -> list:
@@ -207,6 +230,46 @@ def said_where(text: str) -> list:
     return out
 
 
+def fits(text: str, F: dict, d: int, item: str, why: str, over: bool) -> bool:
+    """기록 담당의 설명을 그대로 써도 되나. 이름표마다 바로 앞의 말이 그 이름표의 뜻과 같아야 한다."""
+    loose = re.sub(r"\{\{[^{}]+\}\}", "", text)
+    if re.search(r"\d", loose) or OPINION.search(loose) or FUTURE.search(loose):
+        return False
+    lines = [x.strip() for x in re.split(r"[.\n]+\s*", text.strip()) if x.strip()]
+    if not lines or any(not x.endswith("니다") for x in lines):
+        return False
+    last = lambda pat, s: (re.findall(pat, s) or [""])[-1]
+    for x in lines:
+        for m in re.finditer(r"\{\{([^{}]+)\}\}", x):
+            k, head, tail = m[1].strip(), re.sub(r"\{\{[^{}]+\}\}", " ", x[:m.start()]), re.sub(r"\{\{[^{}]+\}\}", " ", x[m.end():])
+            if k not in F:
+                return False
+            when, what = last(r"이번 주|이번 달|지난달|지난주|저번 달", head), last(r"수입|지출|합계|원칙|쓴 돈|들어온 돈", head)
+            if k in ("이번 주 지출", "이번 달 지출", "이번 달 수입"):
+                good = when == k[:4].strip() and what in (("수입", "들어온 돈") if "수입" in k else ("지출", "쓴 돈", "")) and not (what == "" and re.search("벌|들어", tail))
+            elif k == "지난달과의 차이":
+                good = when == "지난달" and what in ("지출", "쓴 돈", "") and (not re.search(r"많|늘|더 " if d < 0 else r"적|줄|덜 " if d else r"많|늘|더 |적|줄|덜 ", tail))
+            elif k == "가장 늘어난 항목의 금액":
+                good = item in head and "늘" in head + tail and "줄" not in head + tail
+            elif k == "모의계좌 합계":
+                good = "계좌" in head and what == "합계"
+            else:
+                good = what == "원칙"
+            if not good:
+                return False
+        if "원칙" in x and (why and "못했" not in x and "않았" not in x or not why and over and re.search(r"없|모두 지|못했", x) or not why and not over and "{{원칙" not in x and not re.search(r"없|모두 지|지키|지켰", x)):
+            return False
+    return True
+
+
+def old_kind(r: dict) -> str:
+    """옛 보고서에는 거래가 연습인지만 적혀 있다. 잔고는 '기준'의 글로 가린다."""
+    hold = (list(r.get("기준") or []) + ["", ""])[1]
+    if "연습용" in hold or "모의계좌" in hold:
+        return ("연습" if "연습용" in hold else "섞임") if r.get("연습") else ("섞임" if "연습용" in hold else "실제")
+    return ("연습" if "아직 불러오지" in hold else "모름") if r.get("연습") else "실제"
+
+
 def person(name: str) -> bool:
     return bool(re.fullmatch(r"[가-힣]{2,4}", name)) and name[0] in "김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국은편용"
 
@@ -228,11 +291,19 @@ class Asset(Room):
 
     # ── 7-1 거래내역 ──
     def practice(self, a=None):
+        self._sure(a)
         r = self._import(practice("연습_거래내역.csv").encode(), "연습 거래내역", True)
         self.c.log(self.name, "대표", "연습 자료로 하기", f"지어낸 거래 {r['거래']}건을 넣었습니다")
         return r
 
+    def _sure(self, a) -> None:
+        """실제로 넣은 거래는 [한 번 더 누르면 바꾸기]를 눌러야 바뀐다. 연습 거래는 언제든 다시 넣는다."""
+        t = load(self.path("거래.json"))
+        if t and not t.get("연습") and (a or {}).get("바꾸기") is not True:
+            raise ValueError(f"지금 넣어 둔 거래 {len(t['거래'])}건과 분류가 바뀝니다. 바꾸려면 한 번 더 눌러 주세요.")
+
     def take_in(self, a):
+        self._sure(a)
         r = self._import(self.rooms.take(a.get("파일")), line(a.get("이름"), 60), False)
         self.c.log(self.name, "대표", "거래내역 넣기", f"거래 {r['거래']}건")
         return r
@@ -266,6 +337,7 @@ class Asset(Room):
         tx.sort(key=lambda x: x["날짜"])
         save(self.path("거래.json"), {"이름": title, "연습": drill, "때": now(), "쓴 항목": [head[i] for i in sorted(used)], "버린 항목": [h for i, h in enumerate(head) if i not in used and h], "거래": tx})
         save(self.path("분류.json"), {})
+        save(self.path("고친분류.json"), {})
         self.c.touch()
         return {"거래": len(tx)}
 
@@ -282,9 +354,10 @@ class Asset(Room):
             say(f"가게 이름 {len(send)}개를 나누고 있습니다. 날짜와 금액은 보내지 않습니다.", "기록 담당")
             got = {}
             for i in range(0, len(send), 120):
-                r = self.ask_json("기록 담당", f"가게 이름을 보고 분류해 주세요. 분류는 {CATS} 가운데 하나입니다. 월급과 판매 대금은 수입, 내 계좌끼리 옮기거나 충전한 것은 이체입니다. 집세와 전기·가스·수도·통신 요금은 이름에 사무실이 있어도 주거·통신입니다. 문구, 옷, 온라인몰은 쇼핑이고, 광고, 도메인, 택배, 도매는 사업비입니다. \"{ASK}\"는 간편결제처럼 무엇을 샀는지 이름으로는 전혀 알 수 없을 때만 적습니다. JSON 객체로만 답합니다: {{\"가게\":\"분류\"}}\n\n" + "\n".join(send[i:i + 120]), "거래 나누기")
+                r = self.ask_json("기록 담당", f"가게 이름을 보고 분류해 주세요. 분류는 {CATS} 가운데 하나입니다. 월급과 판매 대금은 수입, 내 계좌끼리 옮기거나 충전한 것은 이체입니다. 집세와 전기·가스·수도·통신 요금은 이름에 사무실이 있어도 주거·통신입니다. 문구, 옷, 온라인몰은 쇼핑이고, 광고, 도메인, 택배, 도매는 사업비입니다. 검색광고 충전은 이름에 충전이 있어도 사업비입니다. \"{ASK}\"는 간편결제처럼 무엇을 샀는지 이름으로는 전혀 알 수 없을 때만 적습니다. JSON 객체로만 답합니다: {{\"가게\":\"분류\"}}\n\n" + "\n".join(send[i:i + 120]), "거래 나누기")
                 got |= r if isinstance(r, dict) else {}
             cat = {s: got.get(s) if got.get(s) in CATS else ASK for s in send} | {s: ASK for s in hidden}
+            cat |= {s: c for s, c in (load(self.path("고친분류.json"), {}) or {}).items() if s in cat}  # 대표가 직접 고친 것은 다시 나눠도 그대로 둔다
             save(self.path("분류.json"), cat)
             n = sum(v == ASK for v in cat.values())
             say(f"가게 {len(shops)}곳을 나눴습니다." + (f" {n}곳은 대표가 골라 주세요." if n else ""))
@@ -296,6 +369,7 @@ class Asset(Room):
         if a.get("가게") not in cat or a.get("분류") not in [*CATS, ASK]:
             raise ValueError("고를 수 없는 분류입니다.")
         save(self.path("분류.json"), {**cat, a["가게"]: a["분류"]})
+        save(self.path("고친분류.json"), {**(load(self.path("고친분류.json"), {}) or {}), a["가게"]: a["분류"]})
         self.c.touch()
         return {"ok": True}
 
@@ -342,10 +416,12 @@ class Asset(Room):
         b = load(self.path("잔고.json"))
         if not b:
             raise ValueError("먼저 잔고를 불러와 주세요.")
-        v = won(a.get("합계")) if str(a.get("합계") or "").strip() else None
+        if not re.search(r"\d", str(a.get("합계") or "")):  # 빈칸은 견준 것이 아니다. 멈춘 알림도 그대로 둔다
+            raise ValueError("증권사 화면의 합계를 적어 주세요.")
+        v = won(a.get("합계"))
         save(self.path("잔고.json"), {**b, "대표가 본 합계": v})
         self.c.log(self.name, "대표", "증권사 화면의 합계와 견줌", "같음" if v == b["더한 값"] else "다름")
-        return {"맞음": v in (None, b["더한 값"])}
+        return {"맞음": v == b["더한 값"]}
 
     def paused(self) -> str:
         """합계가 다르면 잘못된 숫자로 알리지 않게 알림을 멈춘다."""
@@ -406,8 +482,16 @@ JSON으로만 답합니다. {{"규칙":{{"한 종목 최대 비중":30}},"되물
             for x in r.get("되물을 것") or []:
                 if isinstance(x, dict) and x.get("규칙") in RULES and x["규칙"] not in ok and x["규칙"] not in [b["규칙"] for b in back]:
                     back.append({"규칙": x["규칙"], "물음": line(x.get("물음"), 200) or f"'{x['규칙']}'을 얼마로 할까요?"})
+            moved = [line(x, 200) for x in r.get("옮기지 못한 말") or [] if line(x)][:5]
+            rest = line(text, 2000)
+            for x in moved:
+                rest = rest.replace(x, " ")
+            for k in RULES:  # 글에는 있는데 기록 담당이 숫자도 물음도 빠뜨린 규칙
+                if k not in ok and k not in [b["규칙"] for b in back] and re.search(ABOUT.get(k, r"종목\s*(?:수|개수)|(?:몇|여러)\s*(?:개|종목)"), rest):
+                    here = {x["값"] for x in seen if x["규칙"] == k}
+                    back.append({"규칙": k, "물음": f"적어 주신 글에 '{k}' 이야기가 있는데 " + (f"기록 담당이 옮기지 않았습니다. 글에는 {here.pop():g}라고 적혀 있습니다. 얼마로 할까요?" if len(here) == 1 else "숫자가 없습니다. 얼마로 할까요?")})
             p = load(self.path("원칙.json"), {}) or {}
-            save(self.path("원칙.json"), {**p, "초안": ok, "나온 말": says, "되물을 것": back, "옮기지 못한 말": [line(x, 200) for x in r.get("옮기지 못한 말") or [] if line(x)][:5]})
+            save(self.path("원칙.json"), {**p, "초안": ok, "초안 때": now(), "나온 말": says, "되물을 것": back, "옮기지 못한 말": moved})
             say(f"규칙 {len(ok)}개로 옮겼습니다." + (f" 숫자가 빠진 {len(back)}개는 대표에게 되묻습니다." if back else ""))
         return self.start("규칙으로 바꾸기", work, "기록 담당")
 
@@ -430,9 +514,25 @@ JSON으로만 답합니다. {{"규칙":{{"한 종목 최대 비중":30}},"되물
         left = [b["규칙"] for b in p.get("되물을 것") or [] if b["규칙"] not in out and b["규칙"] not in (a.get("안 정함") or [])]
         if left:
             raise ValueError(f"아직 숫자가 없습니다: {', '.join(left)}. 숫자를 적거나 '정하지 않음'을 골라 주세요.")
+        p = {k: v for k, v in p.items() if k not in ("초안", "초안 때", "나온 말")}  # 저장한 뒤에는 초안이 아니라 정한 숫자를 보여 준다
         save(self.path("원칙.json"), {**p, "규칙": out, "되물을 것": [], "정한 때": now()})
         self.c.log(self.name, "대표", "이대로 지키기", ", ".join(out))
         return {"ok": True}
+
+    def principles(self) -> dict:
+        """원칙 파일. 옛 판은 저장한 뒤에도 초안을 남겨 두어, 이미 저장한 초안이면 뺀다."""
+        p = load(self.path("원칙.json"), {}) or {}
+        if p.get("규칙") and not p.get("초안 때") and not p.get("되물을 것"):
+            p = {k: v for k, v in p.items() if k not in ("초안", "나온 말")}
+        return p
+
+    def past(self) -> dict | None:
+        """마지막 알림. 그 뒤에 잔고나 원칙이 바뀌었으면 '지난 확인'이라고 표시한다."""
+        a, b, p = load(self.path("알림.json")), load(self.path("잔고.json")) or {}, load(self.path("원칙.json"), {}) or {}
+        if not a:
+            return None
+        same = a["규칙"] == p.get("규칙") if "규칙" in a else str(p.get("정한 때") or "") <= a["때"]
+        return {**a, "지남": a.get("잔고 때") != b.get("때") or not same or bool(self.paused())}
 
     def _rules(self) -> dict:
         r = (load(self.path("원칙.json"), {}) or {}).get("규칙")
@@ -448,7 +548,7 @@ JSON으로만 답합니다. {{"규칙":{{"한 종목 최대 비중":30}},"되물
             raise ValueError(why)
         b = load(self.path("잔고.json"))
         got = judge(b, r)
-        save(self.path("알림.json"), {"때": now(), "잔고 때": b["때"], "알림": [x["글"] for x in got], "봄": not got})
+        save(self.path("알림.json"), {"때": now(), "잔고 때": b["때"], "규칙": r, "알림": [x["글"] for x in got], "봄": not got})
         self.c.log(self.name, "프로그램", "원칙 확인하기", f"원칙을 벗어난 것 {len(got)}건")
         if got:
             self.tell("기록 담당", "자산관리 부서에 볼 일이 있습니다. 회사 지도에서 확인해 주세요.")  # 금액과 종목은 밖으로 보내지 않는다
@@ -468,58 +568,69 @@ JSON으로만 답합니다. {{"규칙":{{"한 종목 최대 비중":30}},"되물
 
         def work(say):
             self.need("기록 담당")
-            b, p, why = load(self.path("잔고.json")), (load(self.path("원칙.json"), {}) or {}).get("규칙"), self.paused()
-            got = judge(b, p) if b and p and not why else []
+            b, p = load(self.path("잔고.json")), (load(self.path("원칙.json"), {}) or {}).get("규칙")
+            why = "투자 원칙은 아직 정하지 않았습니다." if not p else "잔고를 불러오지 않아 투자 원칙은 확인하지 못했습니다." if not b else "계좌의 합계가 맞지 않아 투자 원칙은 확인하지 못했습니다." if self.paused() else ""
+            got = None if why else judge(b, p)  # 확인하지 못한 것은 0건이 아니다
             this = f["달"][-1]
-            last = f["달"][-2] if len(f["달"]) > 1 else None
+            before = (date.fromisoformat(this["달"] + "-01") - timedelta(days=1)).isoformat()[:7]
+            last = f["달"][-2] if len(f["달"]) > 1 and f["달"][-2]["달"] == before else None  # 바로 앞 달의 거래가 없으면 견주지 않는다
             t = load(self.path("거래.json"))
             end = max(x["날짜"] for x in t["거래"])
             cat, start = load(self.path("분류.json"), {}), (date.fromisoformat(end) - timedelta(days=6)).isoformat()
             week = [x for x in t["거래"] if x["날짜"] >= start]
             wsum = sum(x["나간 돈"] - x["들어온 돈"] for x in week if cat.get(x["가게"]) not in ("수입", "이체", ASK))
+            mon, day = lambda m: f"{int(m[5:7])}월", lambda d: f"{int(d[5:7])}월 {int(d[8:])}일"
             F = {"이번 주 지출": f"{wsum:,}원", "이번 달 수입": f"{this['수입']:,}원", "이번 달 지출": f"{this['지출']:,}원"}
             hint = {"이번 주 지출": "이번 주 지출은 {{이번 주 지출}}입니다.", "이번 달 수입": "이번 달 수입은 {{이번 달 수입}}입니다.", "이번 달 지출": "이번 달 지출은 {{이번 달 지출}}입니다."}
+            rows, up, d = [[f"이번 주 지출({day(start)}~{day(end)})", F["이번 주 지출"]], [f"이번 달 수입({mon(this['달'])})", F["이번 달 수입"]], [f"이번 달 지출({mon(this['달'])})", F["이번 달 지출"]]], [], 0
+            rows.append([f"지난달 지출({mon(before)})", f"{last['지출']:,}원" if last else "거래 없음"])
             if last:
                 d = this["지출"] - last["지출"]
                 F["지난달과의 차이"], hint["지난달과의 차이"] = f"{abs(d):,}원", "이번 달 지출은 지난달보다 {{지난달과의 차이}} " + ("많습니다." if d > 0 else "적습니다.") if d else "이번 달 지출은 지난달과 같습니다."
+                rows.append(["지난달과의 차이", f"{abs(d):,}원 " + ("더 씀" if d > 0 else "덜 씀") if d else "같음"])
                 up = sorted(((c["달마다"][-1] - c["달마다"][-2], c["분류"]) for c in f["분류"] if c["분류"] not in ("수입", "이체", ASK)), reverse=True)
                 if up and up[0][0] > 0:
                     F["가장 늘어난 항목의 금액"], hint["가장 늘어난 항목의 금액"] = f"{up[0][0]:,}원", f"지난달보다 가장 많이 늘어난 항목은 {up[0][1]}이고, 늘어난 금액은 {{{{가장 늘어난 항목의 금액}}}}입니다."
+                    rows.append([f"지난달보다 가장 많이 늘어난 항목({up[0][1]})", f"{up[0][0]:,}원 늘어남"])
             if b:
                 F["모의계좌 합계"], hint["모의계좌 합계"] = f"{total(b):,}원", "모의계좌 합계는 {{모의계좌 합계}}입니다."
-            F["원칙을 벗어난 것"], hint["원칙을 벗어난 것"] = f"{len(got)}건", ("계좌의 합계가 맞지 않아 투자 원칙은 확인하지 못했습니다." if why and b else "투자 원칙을 벗어난 것은 {{원칙을 벗어난 것}}이고, " + ", ".join(sorted({x["규칙"] for x in got})) + "입니다." if got else "투자 원칙을 벗어난 것은 없습니다.")
+            if got is not None:
+                F["원칙을 벗어난 것"] = f"{len(got)}건"
+            hint["원칙을 벗어난 것"] = why or ("투자 원칙을 벗어난 것은 {{원칙을 벗어난 것}}이고, " + ", ".join(sorted({x["규칙"] for x in got})) + "입니다." if got else "투자 원칙을 벗어난 것은 없습니다.")
             say("숫자는 프로그램이 계산했습니다. 기록 담당이 설명을 쓰고 있습니다.", "기록 담당")
             text = ""
             for turn in range(2):  # 금액은 보내지 않고 이름표만 준다
-                text = self.ask("기록 담당", "주간 자산 보고서 맨 위에 넣을 설명을 세 문장으로 써 주세요. 숫자는 직접 쓰지 않고 {{이번 달 지출}}처럼 아래 이름표를 두 겹 괄호로 적으면 프로그램이 값을 넣습니다. 이름표는 아래에 있는 것만 쓰고, 옆에 적은 예문의 뜻을 바꾸지 않습니다. 문장마다 무엇의 금액인지 적고 '~니다'로 끝냅니다. 첫 문장에는 이번 주 지출, 둘째 문장에는 이번 달 지출, 마지막 문장에는 투자 원칙을 벗어난 것을 적습니다. 까닭을 짐작하지 않고, 사거나 팔라는 말과 앞날 이야기는 쓰지 않습니다.\n\n[이름표와 예문]\n" + "\n".join(f"{k}: {hint[k]}" for k in F) + ("\n\n앞의 글에는 직접 쓴 숫자나 권하는 말, 없는 이름표, 끝맺지 않은 문장이 있었습니다. 다시 써 주세요." if turn else ""), "주간 보고서 설명")
-                loose = re.sub(r"\{\{[^{}]+\}\}", "", text)
-                bad = re.search(r"\d", loose) or OPINION.search(loose) or any(k.strip() not in F for k in re.findall(r"\{\{([^{}]+)\}\}", text)) or any(not x.endswith("니다") for x in re.split(r"[.\n]+\s*", text.strip()) if x)
-                if not bad:
+                text = self.ask("기록 담당", "주간 자산 보고서 맨 위에 넣을 설명을 세 문장으로 써 주세요. 숫자는 직접 쓰지 않고 {{이번 달 지출}}처럼 아래 이름표를 두 겹 괄호로 적으면 프로그램이 값을 넣습니다. 이름표는 아래에 있는 것만 쓰고, 옆에 적은 예문의 뜻을 바꾸지 않습니다. 예문에 이름표가 없으면 예문을 그대로 씁니다. 문장마다 무엇의 금액인지 적고 '~니다'로 끝냅니다. 첫 문장에는 이번 주 지출, 둘째 문장에는 이번 달 지출, 마지막 문장에는 투자 원칙을 벗어난 것을 적습니다. 까닭을 짐작하지 않고, 사거나 팔라는 말과 앞날 이야기는 쓰지 않습니다.\n\n[이름표와 예문]\n" + "\n".join(f"{k}: {x}" for k, x in hint.items()) + ("\n\n앞의 글에는 직접 쓴 숫자나 권하는 말, 없는 이름표, 이름표와 맞지 않는 말, 끝맺지 않은 문장이 있었습니다. 예문을 그대로 써도 됩니다. 다시 써 주세요." if turn else ""), "주간 보고서 설명")
+                if fits(text, F, d, up[0][1] if up else "", why, bool(got)):
                     break
-            else:
-                text = "이번 달 지출은 {{이번 달 지출}}이고, 원칙을 벗어난 것은 {{원칙을 벗어난 것}}입니다. 자세한 숫자는 아래 표에 있습니다."
+            else:  # 두 번 걸리면 프로그램이 확인한 예문을 그대로 쓴다
+                text = "\n".join(hint[k] for k in ("이번 주 지출", "이번 달 지출", "원칙을 벗어난 것"))
             say_ = fill(text, F)
             name = f"주간보고서_{datetime.now():%Y-%m-%d_%H%M%S}"
             span = f"거래: {end}까지 들어 있음. 이번 주는 {start}부터 {end}까지", (f"잔고: {b['때'][:16].replace('T', ' ')}에 " + ("연습용 잔고를 넣음" if b.get("연습") else "모의계좌에서 조회함") if b else "잔고: 아직 불러오지 않음")
-            save(self.path("보고서", f"{name}.html"), self.paper(say_, f, b, p, got, why, span, bool(t.get("연습") or (b or {}).get("연습"))))
-            save(self.path("보고서", f"{name}.json"), {"파일": f"{name}.html", "때": now(), "설명": say_, "기준": list(span), "알림": len(got), "연습": bool(t.get("연습"))})
+            real = [not x.get("연습") for x in (t, b) if x]
+            kind = "섞임" if any(real) and not all(real) else "실제" if any(real) else "연습"
+            save(self.path("보고서", f"{name}.html"), self.paper(say_, f, b, p, got, why, span, kind, rows))
+            save(self.path("보고서", f"{name}.json"), {"파일": f"{name}.html", "때": now(), "설명": say_, "기준": list(span), "알림": None if got is None else len(got), "연습": kind == "연습", "자료": kind})
             say("주간 보고서를 만들었습니다.")
             self.tell("기록 담당", "주간 자산 보고서가 나왔습니다. 회사 지도에서 확인해 주세요.")
         return self.start("주간 보고서 받기", work, "기록 담당")
 
-    def paper(self, text, f, b, p, got, why, span, drill) -> str:
+    def paper(self, text, f, b, p, got, why, span, kind, rows) -> str:
         e, top = html.escape, max([1] + [max(m["수입"], m["지출"]) for m in f["달"]])
         bars = "".join(f"<p style='margin:14px 0 2px'><b>{int(m['달'][5:])}월</b></p>" + "".join(f"<div class='bar'><span>{k}</span><i class='{'' if k == '수입' else 'b'}' style='width:{max(0, m[k]) / top * 62:.1f}%'></i>{m[k]:,}원</div>" for k in ("수입", "지출")) for m in f["달"][-3:])
         heads = "".join(f"<th>{int(m['달'][5:])}월(원)</th>" for m in f["달"][-3:])
         cats = "".join(f"<tr><td>{e(c['분류'])}</td>" + "".join(f"<td>{v:,}</td>" for v in c["달마다"][-3:]) + "</tr>" for c in f["분류"])
-        al = ""
-        if b and p:
-            al = f"<div class='al'>{e(why)}</div>" if why else f"<div class='al'><b>원칙을 벗어난 것 {len(got)}건</b><br>{'<br>'.join(e(x['글']) for x in got) or '정한 원칙을 모두 지키고 있습니다.'}</div>"
+        al = f"<div class='al'>{f'{e(why)}' if why else f'<b>원칙을 벗어난 것 {len(got)}건</b><br>' + ('<br>'.join(e(x['글']) for x in got) or '정한 원칙을 모두 지키고 있습니다.')}"
+        if why and b and p:
+            al += f"<br>{e(self.paused())}"
+        al += (f"<br>정한 원칙: {', '.join(f'{k} {p[k]:g}' + ('개' if k == '최대 종목 수' else '%') for k in RULES if k in p)}" if p else "") + "</div>"
+        said = "<h2>설명에 나온 숫자</h2><table>" + "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in rows) + "</table>"
         hold = ""
         if b:
-            t = total(b)
-            hold = f"<h2>{e(b['이름'])}</h2><table><tr><th>이름</th><th>평가금액(원)</th><th>비중</th><th>수익률</th></tr>" + "".join(f"<tr><td>{e(x['이름'])}</td><td>{x['평가금액']:,}</td><td>{pct(x['평가금액'], t)}</td><td>{x['수익률']:+.1f}%</td></tr>" for x in b["종목"]) + f"<tr><td>현금</td><td>{b['현금']:,}</td><td>{pct(b['현금'], t)}</td><td></td></tr><tr><td><b>합계</b></td><td><b>{t:,}</b></td><td></td><td></td></tr></table>"
-        return page("주간 자산 보고서", f"<h1>주간 자산 보고서</h1><p class='dim'>{datetime.now():%Y. %m. %d.}{' · 지어낸 연습 자료로 만들었습니다' if drill else ''}<br>{'<br>'.join(e(x) for x in span)}</p><p>{e(text)}</p>{al}<h2>들어온 돈과 나간 돈</h2>{bars}{hold}<h2>항목별</h2><table><tr><th>항목</th>{heads}</tr>{cats}</table><p class='dim' style='margin-top:26px'>숫자는 프로그램이 계산했고 맨 위 설명은 기록 담당이 썼습니다. {NOTE}</p>")
+            t, look = total(b), shown(b, p)
+            hold = f"<h2>{e(b['이름'])}</h2><table><tr><th>이름</th><th>평가금액(원)</th><th>비중</th><th>수익률</th></tr>" + "".join(f"<tr><td>{e(x['이름'])}</td><td>{x['평가금액']:,}</td><td>{share}</td><td>{'+' if rate[0] not in '-0' else ''}{rate if '.' in rate else rate[:-1] + '.0%'}</td></tr>" for x, (share, rate) in zip(b["종목"], look["종목"])) + f"<tr><td>현금</td><td>{b['현금']:,}</td><td>{look['현금']}</td><td></td></tr><tr><td><b>합계</b></td><td><b>{t:,}</b></td><td></td><td></td></tr></table>"
+        return page("주간 자산 보고서", f"<h1>주간 자산 보고서</h1><p class='dim'>{datetime.now():%Y. %m. %d.}{' · 지어낸 연습 자료로 만들었습니다' if kind == '연습' else ' · 실제 자료가 들어 있습니다. 다른 사람에게 보여 주지 마세요'}<br>{'<br>'.join(e(x) for x in span)}</p><p>{e(text)}</p>{said}{al}<h2>들어온 돈과 나간 돈</h2>{bars}{hold}<h2>항목별</h2><table><tr><th>항목</th>{heads}</tr>{cats}</table><p class='dim' style='margin-top:26px'>숫자는 프로그램이 계산했고 맨 위 설명은 기록 담당이 썼습니다. {NOTE}</p>")
 
     # ── 화면 ──
     def state(self) -> dict:
@@ -530,14 +641,17 @@ JSON으로만 답합니다. {{"규칙":{{"한 종목 최대 비중":30}},"되물
             y = near.setdefault(x["가게"], [0, 0])
             y[0] += 1
             y[1] += x["나간 돈"] - x["들어온 돈"]
+        p = self.principles()
+        if b:
+            b = {**b, "보임": shown(b, p.get("규칙"))}
         return {"안내": NOTE, "거래": t and {**{k: t[k] for k in ("이름", "연습", "때", "쓴 항목", "버린 항목")}, "건": len(t["거래"]), "보기": t["거래"][:6]}, "가게": [{"가게": s, "분류": c, "건": near.get(s, [0, 0])[0], "금액": near.get(s, [0, 0])[1]} for s, c in sorted(cat.items(), key=lambda x: (x[1] != ASK, x[1], x[0]))], "분류 이름": [*CATS, ASK],
-                "흐름": self.flow(), "잔고": b, "멈춘 까닭": self.paused() if b else "", "열쇠": len(self.c.keys.has("모의계좌")) >= 3, "원칙": load(self.path("원칙.json"), {}) or {}, "규칙 이름": RULES,
-                "알림": load(self.path("알림.json")), "알림 시험": load(self.path("알림시험.json")), "보고서": [load(p) for p in reps]}
+                "흐름": self.flow(), "잔고": b, "멈춘 까닭": self.paused() if b else "", "열쇠": len(self.c.keys.has("모의계좌")) >= 3, "원칙": p, "규칙 이름": RULES,
+                "알림": self.past(), "알림 시험": load(self.path("알림시험.json")), "보고서": [(lambda r: {**r, "자료": r.get("자료") or old_kind(r)})(load(x)) for x in reps]}
 
     def todo(self) -> list:
-        a = load(self.path("알림.json")) or {}
+        a = self.past() or {}
         p = load(self.path("원칙.json"), {}) or {}
-        return ([{"부서": self.name, "글": f"원칙을 벗어난 것 {len(a['알림'])}건을 봐 주세요."}] if a.get("알림") and not a.get("봄") else []) + ([{"부서": self.name, "글": f"투자 원칙에 숫자가 빠졌습니다. {len(p['되물을 것'])}개를 정해 주세요."}] if p.get("되물을 것") else [])
+        return ([{"부서": self.name, "글": "잔고나 원칙이 바뀌었습니다. [원칙 확인하기]를 다시 눌러 주세요." if a["지남"] else f"원칙을 벗어난 것 {len(a['알림'])}건을 봐 주세요."}] if a.get("알림") and not a.get("봄") else []) + ([{"부서": self.name, "글": f"투자 원칙에 숫자가 빠졌습니다. {len(p['되물을 것'])}개를 정해 주세요."}] if p.get("되물을 것") else [])
 
     def file(self, parts: list):
         name = parts[-1]

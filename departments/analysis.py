@@ -18,7 +18,7 @@ import zipfile
 from datetime import datetime, timedelta
 
 from . import check
-from .common import NUM, OPINION, Room, fill, half, line, load, now, page, particle, practice, save
+from .common import FUTURE, NUM, OPINION, Room, fill, half, line, load, now, page, particle, practice, save
 
 WATCH = "새 공시 확인"
 TAG = re.compile(r"\{\{([^{}]+)\}\}")
@@ -108,11 +108,11 @@ def table(d: Dart, corp: list, kind: str) -> dict:
     if not first:
         raise RuntimeError(f"{corp[0]}의 사업보고서 숫자를 찾지 못했습니다. 연결재무제표가 없는 회사라면 '별도'로 골라 주세요.")
     y0, div, rows = first
-    back = d.json("fnlttSinglAcntAll.json", corp_code=corp[1], bsns_year=y0 - 2, reprt_code="11011", fs_div=div).get("list") or []
+    past = [(y, d.json("fnlttSinglAcntAll.json", corp_code=corp[1], bsns_year=y, reprt_code="11011", fs_div=div).get("list") or []) for y in (y0 - 1, y0 - 2)]
     final = {r["rcept_no"]: r["report_nm"] for r in d.json("list.json", corp_code=corp[1], bgn_de=f"{y0 - 2}0101", end_de=f"{datetime.now():%Y%m%d}", pblntf_ty="A", last_reprt_at="Y", page_count=100).get("list") or []}
     unit = (rows[0].get("currency") or "KRW").strip()
     for name in ACCOUNT:
-        for year, src in ((y0, rows), (y0 - 2, back)):
+        for year, src in ((y0, rows), *past):
             r = pick(src, name)
             if not r:
                 continue
@@ -157,6 +157,47 @@ def facts(t: dict) -> dict:
             if r and m["값"] > 0:
                 F[f"{n}@{y}"] = {"값": f"{half(r['값'] * 100, m['값'])}%", "계산": f"{y}년 {k}을 매출로 나눔", "출처": [[r["접수번호"], r["주소"]]]}
     return F
+
+
+def grade(truth: list, got: list) -> list:
+    """바꾼 자리마다 따로 채점하고, 바꾸지 않은 것을 짚은 답을 돌려준다. 지적 하나는 한 자리에만 쓴다.
+    숫자가 같아도 부호, 단위, 연도, 항목을 다르게 말했으면 찾은 것이 아니다. 말하지 않은 것은 틀렸다고 하지 않는다."""
+    names = sorted({*ROWS, "매출증가율", "영업이익증가율", "순이익증가율", "매출총이익률", "영업이익률", "순이익률", "연구개발비비중"}, key=len, reverse=True)
+
+    def about(s: str) -> set:
+        s, out = re.sub(r"\s", "", s), set()
+        for n in names:  # 긴 이름부터 찾아 지운다. '매출총이익률'을 '매출'로 읽지 않는다
+            if n in s:
+                out.add(n)
+                s = s.replace(n, " ")
+        return out
+
+    def same(t: dict, g: dict) -> bool:
+        said, new = str(g.get("보고서의 숫자") or "").replace("−", "-"), t["바꾼 숫자"]
+        num = lambda x: float((NUM.search(x) or ["-1"])[0].replace(",", ""))
+        m = NUM.search(said)
+        if not m or num(said) != num(new):
+            return False
+        sign, unit = said[:m.start()].strip()[-1:], said[m.end():]
+        if sign == "-" and not new.startswith("-") or sign == "+" and new.startswith("-"):
+            return False
+        if new.endswith("%") and re.match(r"\s*[억조만원달]", unit) or not new.endswith("%") and re.match(r"\s*(?:%|퍼센트)", unit):
+            return False
+        what, name, year = str(g.get("무엇") or ""), *t["무엇"][:-1].rsplit(" ", 1)
+        years, items = set(re.findall(r"(?<!\d)20\d\d(?!\d)", what)), about(what)
+        return (not years or year in years) and (not items or name in items)
+
+    left, wrong = [g for g in got if isinstance(g, dict)], []
+    for t in truth:
+        t["찾음"] = False
+    for g in left:
+        hit = [t for t in truth if same(t, g)]
+        new = next((t for t in hit if not t["찾음"]), None)
+        if new:
+            new["찾음"] = True
+        elif not hit:
+            wrong.append(g)
+    return wrong
 
 
 class Analysis(Room):
@@ -256,7 +297,7 @@ class Analysis(Room):
                 r = self.ask_json("분석 담당", ask, "보고서 쓰기" if not turn else "보고서 고쳐 쓰기", ("제목", "한 줄 요약", "절"))
                 raw = json.dumps(r, ensure_ascii=False)
                 loose = TAG.sub("", raw)
-                bad = [f"표에 없는 이름표 {x}" for x in TAG.findall(raw) if x.strip() not in F] + [f"직접 쓴 숫자 {x}" for x in BARE.findall(loose)] + [f"쓰지 않기로 한 말 '{x}'" for x in OPINION.findall(loose)] + [f"연도 자리에 쓴 이름표 {x}. 연도는 직접 적습니다" for x in re.findall(r"\{\{[^{}]+\}\}\s*년", raw)]
+                bad = [f"표에 없는 이름표 {x}" for x in TAG.findall(raw) if x.strip() not in F] + [f"직접 쓴 숫자 {x}" for x in BARE.findall(loose)] + [f"쓰지 않기로 한 말 '{x}'" for x in [m[0] for r_ in (OPINION, FUTURE) for m in r_.finditer(loose)]] + [f"연도 자리에 쓴 이름표 {x}. 연도는 직접 적습니다" for x in re.findall(r"\{\{[^{}]+\}\}\s*년", raw)]
                 if not isinstance(r["절"], list) or not all(isinstance(s, dict) and s.get("소제목") and s.get("글") for s in r["절"]):
                     bad.append("절마다 소제목과 글이 있어야 합니다")
                 else:
@@ -282,7 +323,7 @@ class Analysis(Room):
     def plain(self, r: dict) -> str:
         vals = {k: v["값"] for k, v in r["숫자"].items()}
         o = r["원고"]
-        return "\n".join([fill(o["제목"], vals), fill(o["한 줄 요약"], vals), *(f"\n{fill(s['소제목'], vals)}\n{fill(s['글'], vals)}" for s in o["절"])])
+        return "\n".join([fill(o["제목"], vals), fill(o["한 줄 요약"], vals), *(f"\n{fill(s['소제목'], vals)}\n{fill(s['글'], vals)}" for s in o["절"]), *(["\n더 볼 것", *(fill(str(x), vals) for x in o["더 볼 것"])] if isinstance(o.get("더 볼 것"), list) and o["더 볼 것"] else [])])
 
     # ── 8-4 대조 ──
     def check(self, a=None):
@@ -291,6 +332,8 @@ class Analysis(Room):
         def work(say):
             say("검증 담당이 보고서의 숫자를 표와 하나씩 대조합니다.", check.WHO)
             bad = check.numbers(self, "\n".join(f"{k}: {v['값']}" for k, v in r["숫자"].items()), self.plain(r), "보고서 숫자 대조")
+            if not isinstance(bad, list):  # 읽지 못한 답을 '틀린 곳 없음'으로 보지 않는다
+                raise RuntimeError("검증 담당의 답을 읽지 못해 통과시키지 않았습니다. 다시 눌러 주세요.")
             save(self.path("보고서", f"{r['번호']}.json"), {**r, "검증": {"때": now(), "틀린 곳": bad, "통과": not bad}})
             say(f"검증 담당이 {len(bad)}곳을 짚었습니다." if bad else "보고서의 숫자가 표와 모두 같습니다.")
             if not bad:
@@ -305,13 +348,16 @@ class Analysis(Room):
             hits = list(TAG.finditer(text))
             if len(hits) < 5:
                 raise RuntimeError("보고서에 숫자가 다섯 개보다 적어 시험할 수 없습니다.")
-            put, truth, out, last = set(rnd.sample(range(len(hits)), 5)), [], "", 0
+            order, names = rnd.sample(range(len(hits)), len(hits)), set()
+            order.sort(key=lambda i: hits[i][1].strip() in names or names.add(hits[i][1].strip()) or False)  # 되도록 서로 다른 숫자 다섯 개를 고른다
+            put, truth, out, last, used = set(order[:5]), [], "", 0, set()
             for i, m in enumerate(hits):
                 v = F[m[1].strip()]["값"]
                 if i in put:
                     old = NUM.search(v)
                     x = float(old[0].replace(",", ""))
-                    w = next(w for w in (half(x * rnd.choice([0.9, 1.1, 1.05])), half(x + 0.7)) if w != x)
+                    w = next(w for w in (half(x * rnd.choice([0.9, 1.1, 1.05])), *(half(x + 0.7 + i / 10) for i in range(50))) if w != x and w not in used)  # 바꾼 숫자끼리는 겹치지 않게
+                    used.add(w)
                     new = v[:old.start()] + f"{w:,.1f}" + v[old.end():]
                     truth.append({"무엇": m[1].strip().replace("@", " ") + "년", "맞는 숫자": v, "바꾼 숫자": new})
                     v = new
@@ -321,11 +367,9 @@ class Analysis(Room):
             out += text[last:]
             say("숫자 다섯 개를 일부러 틀리게 바꿨습니다. 검증 담당에게는 알려 주지 않았습니다.", check.WHO)
             got = check.numbers(self, "\n".join(f"{k}: {v['값']}" for k, v in F.items()), out, "틀린 숫자 찾기")
-            num = lambda s: re.sub(r"[^\d.]", "", str(s))
-            said = [num(g.get("보고서의 숫자")) for g in got]
-            for t_ in truth:
-                t_["찾음"] = num(t_["바꾼 숫자"]) in said
-            extra = [g for g, s in zip(got, said) if s not in [num(t_["바꾼 숫자"]) for t_ in truth]]
+            if not isinstance(got, list):
+                raise RuntimeError("검증 담당의 답을 읽지 못해 채점하지 않았습니다. 다시 눌러 주세요.")
+            extra = grade(truth, got)
             old = load(self.path("숫자시험.json"), []) or []
             save(self.path("숫자시험.json"), [*old, {"때": now(), "번호": r["번호"], "바꾼 것": truth, "잘못 짚은 것": extra}][-5:])
             say(f"다섯 개 가운데 {sum(t_['찾음'] for t_ in truth)}개를 찾았습니다.")
@@ -344,7 +388,7 @@ class Analysis(Room):
         self.c.touch()
         return {"ok": True}
 
-    def _tell_news(self, say, items: list, drill: bool) -> None:
+    def _tell_news(self, say, items: list, drill: bool) -> int:
         """원문을 읽어 요약한다. 원문이 열리지 않으면 요약하지 않고 주소만 알린다."""
         out = []
         for x in items:
@@ -355,24 +399,28 @@ class Analysis(Room):
             say(f"{x['회사']}의 새 공시를 읽고 있습니다.", "조사 담당")
             text, s, bad = x["원문"][:14000], "", ""
             src = {n.replace(",", "") for n in NUM.findall(x["원문"])}
+            y, m, d = x["날짜"].split("-")
+            when = re.compile(rf"(?<!\d)(?:{y}\s*년\s*)?0?{int(m)}\s*월\s*0?{int(d)}\s*일|(?<!\d){y}[-./]\s?0?{int(m)}[-./]\s?0?{int(d)}(?!\d)")  # 공시일은 원문이 아니라 목록에 있다
             for turn in range(2):
                 s = self.ask("조사 담당", f"아래 공시에서 새로 알려진 것을 세 문장으로 알려 주세요. 날짜와 숫자는 원문에 적힌 그대로 옮기고, 단위를 바꾸거나 새로 계산하지 않습니다. 사거나 팔라는 말은 쓰지 않습니다.{' 앞의 답에는 ' + bad + ' 다시 써 주세요.' if bad else ''}\n\n[{x['종류']} · {x['날짜']}]\n{text}", "공시 요약")
-                odd = [n for n in NUM.findall(s) if n.replace(",", "") not in src]
+                odd = [n for n in NUM.findall(when.sub(" ", s)) if n.replace(",", "") not in src]
                 bad = f"원문에 없는 숫자({', '.join(odd[:4])})가 있었습니다." if odd else "쓰지 않기로 한 말이 있었습니다." if OPINION.search(s) or "사야" in s else ""
                 if not bad:
                     break
             out.append({**row, "요약": "" if bad else s, "까닭": f"요약에 {bad} 그래서 보여 주지 않습니다. 원문을 직접 확인해 주세요." if bad else ""})
-        save(self.path("새공시.json"), [*out, *(load(self.path("새공시.json"), []) or [])][:40])
-        if out:
+        old = [*out, *(load(self.path("새공시.json"), []) or [])]
+        save(self.path("새공시.json"), [r for i, r in enumerate(old) if i < 40 or not r.get("봄")][:400])  # 안 읽은 것은 오래돼도 남긴다
+        if out and not drill:  # 연습 공시는 밖으로 보내지 않는다
             self.tell("조사 담당", "\n".join(f"새 공시: {o['회사']} · {o['종류']} · {o['날짜']}\n{o['요약'] or o['까닭']}\n{o['주소'] if o['주소'].startswith('http') else ''}" for o in out))
+        return sum(o["까닭"].startswith("요약에") for o in out)  # 원문은 열었지만 요약을 감춘 것
 
     def news_trial(self, a=None):
         self.seated("조사 담당")
 
         def work(say):
             items = practice("연습_새공시.json")["공시"]
-            self._tell_news(say, items, True)
-            say("저장해 둔 공시 두 건을 새 공시처럼 넣었습니다. 하나는 요약하고, 원문이 없는 하나는 주소만 알렸습니다.")
+            hidden = self._tell_news(say, items, True)
+            say("저장해 둔 공시 두 건을 새 공시처럼 넣었습니다. 하나는 " + ("요약이 검사에 걸려 보여 주지 않고" if hidden else "요약하고") + ", 원문이 없는 하나는 주소만 알렸습니다.")
         return self.start("새 공시 시험하기", work, "조사 담당")
 
     def news(self, a=None):
@@ -383,7 +431,7 @@ class Analysis(Room):
         self.seated("조사 담당")
 
         def work(say):
-            d, found, first = Dart(key), [], []
+            d, found, first, later = Dart(key), [], [], 0
             say("관심 기업의 새 공시를 찾고 있습니다.", "프로그램")
             for w in L:
                 j = d.json("list.json", corp_code=w["고유번호"], bgn_de=f"{datetime.now() - timedelta(days=30):%Y%m%d}", end_de=f"{datetime.now():%Y%m%d}", last_reprt_at="Y", page_count=100).get("list") or []
@@ -398,10 +446,12 @@ class Analysis(Room):
                     except (RuntimeError, zipfile.BadZipFile):
                         text = ""
                     found.append({"회사": w["회사"], "종류": line(x["report_nm"], 80), "날짜": f"{x['rcept_dt'][:4]}-{x['rcept_dt'][4:6]}-{x['rcept_dt'][6:]}", "접수번호": x["rcept_no"], "주소": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={x['rcept_no']}", "원문": text})
-                w["본 공시"], w["본 때"] = sorted(seen | {x["rcept_no"] for x in j})[-300:], now()
-            self._tell_news(say, found, False)
+                left = {x["rcept_no"] for x in new[3:]}  # 이번에 알리지 않은 것은 본 것으로 적지 않는다
+                later += len(left)
+                w["본 공시"], w["본 때"] = sorted(seen | {x["rcept_no"] for x in j} - left)[-300:], now()
+            hidden = self._tell_news(say, found, False)
             save(self.path("관심기업.json"), [*(x for x in load(self.path("관심기업.json"), []) if not x.get("고유번호")), *L])
-            say(f"새 공시 {len(found)}건을 알렸습니다." if found else ("지금까지 나온 공시를 적어 뒀습니다. 다음부터 새로 나온 것만 알립니다." if first else "새 공시가 없습니다."))
+            say(f"새 공시 {len(found)}건을 알렸습니다." + (f" {hidden}건은 요약이 검사에 걸려 주소만 알렸습니다." if hidden else "") + (f" 남은 {later}건은 다음에 알립니다." if later else "") if found else ("지금까지 나온 공시를 적어 뒀습니다. 다음부터 새로 나온 것만 알립니다." if first else "새 공시가 없습니다."))
         return self.start(WATCH, work, "프로그램")
 
     # ── 화면 ──
@@ -410,7 +460,7 @@ class Analysis(Room):
 
         def ref(src):
             out = []
-            for s in src:
+            for s in [s for i, s in enumerate(src) if s not in src[:i]]:
                 if s not in seen:
                     seen.append(s)
                 out.append(f"<a href='#s{seen.index(s) + 1}'>[{seen.index(s) + 1}]</a>")
@@ -425,23 +475,30 @@ class Analysis(Room):
         ys, body = sorted(t["표"]["매출"]), ""
         for k in ["매출", "매출증가율", "매출총이익", "영업이익", "영업이익률", "순이익", "연구개발비", "영업현금흐름"]:
             if any(f"{k}@{y}" in F for y in ys):
-                body += f"<tr><td>{k}</td>" + "".join(f"<td>{e(re.sub(r' 억.*', '', F[f'{k}@{y}']['값']))}{ref(F[f'{k}@{y}']['출처'][-1:])}</td>" if f"{k}@{y}" in F else "<td>-</td>" for y in ys) + "</tr>"
+                body += f"<tr><td>{k}</td>" + "".join(f"<td>{e(re.sub(r' 억.*', '', F[f'{k}@{y}']['값']))}{ref(F[f'{k}@{y}']['출처'])}</td>" if f"{k}@{y}" in F else "<td>-</td>" for y in ys) + "</tr>"
         heads = "".join(f"<th>{y}</th>" for y in ys)
         parts = "".join(f"<h2>{put(s['소제목'])}</h2><p>{put(s['글'])}</p>" for s in o["절"])
         more = "".join(f"<li>{put(str(x))}</li>" for x in o.get("더 볼 것") or [])
+        n = r.get("조사 메모") if isinstance(r.get("조사 메모"), dict) else {}
+        spots = [x if isinstance(x, dict) else {"무엇": x} for x in n.get("볼 만한 곳") or [] if x] if isinstance(n.get("볼 만한 곳"), list) else []
+        tags = lambda x: ", ".join(f"{k.replace('@', ' ')}년 {F[k]['값']}" for k in (str(k).strip(" {}") for k in (x.get("이름표") if isinstance(x.get("이름표"), list) else [])) if k in F)
+        wants = n.get("더 볼 것") if isinstance(n.get("더 볼 것"), list) else []
+        items = ["<li>" + put(str(x.get("무엇") or "")) + (f" <small>({e(tags(x))})</small>" if tags(x) else "") + "</li>" for x in spots]
+        asks = ["<li>" + put(str(x)) + "</li>" for x in wants]
+        memo = "<details><summary>조사 담당의 메모</summary><p class='dim'>보고서를 쓰기 전에 적은 메모입니다. 검증 담당은 이 메모를 대조하지 않습니다.</p><ul>" + "".join(items) + "</ul>" + ("<p>더 볼 것</p><ul>" + "".join(asks) + "</ul>" if asks else "") + "</details>" if items or asks else ""
         c = r.get("검증")
         state = "아직 대조하지 않았습니다." if not c else "검증 담당이 숫자를 모두 대조했습니다." if c["통과"] else f"검증 담당이 {len(c['틀린 곳'])}곳을 짚었습니다. 확인하기 전에는 다른 부서로 넘기지 않습니다."
         src = "".join(f"<li id='s{i}'>접수번호 {e(n)}{' (정정한 보고서)' if any(x.get('정정') and x['접수번호'] == n for z in t['표'].values() for x in z.values()) else ''} <a href='{e(u)}' target='_blank' rel='noopener noreferrer'>공시 원문 열기</a></li>" for i, (n, u) in enumerate(seen, 1))
-        return page(r["회사"], f"<h1>{put(o['제목'])}</h1><p class='dim'>{e(r['회사'])} · {e(t['구분'])}재무제표 · 단위 {e(t['단위'])} · {e(t['받은 날'])}에 받은 공시{' · 연습 자료' if r.get('연습') else ''}</p><p><b>{put(o['한 줄 요약'])}</b></p><p class='al'>{e(state)}</p><table><tr><th>{e(t['단위'])}</th>{heads}</tr>{body}</table>{parts}<h2>더 볼 것</h2><ul>{more}</ul><h2>출처</h2><ol class='src'>{src}</ol><p class='dim'>{NOTE}</p>")
+        return page(r["회사"], f"<h1>{put(o['제목'])}</h1><p class='dim'>{e(r['회사'])} · {e(t['구분'])}재무제표 · 단위 {e(t['단위'])} · {e(t['받은 날'])}에 받은 공시{' · 연습 자료' if r.get('연습') else ''}</p><p><b>{put(o['한 줄 요약'])}</b></p><p class='al'>{e(state)}</p><table><tr><th>{e(t['단위'])}</th>{heads}</tr>{body}</table>{parts}<h2>더 볼 것</h2><ul>{more}</ul>{memo}<h2>출처</h2><ol class='src'>{src}</ol><p class='dim'>{NOTE}</p>")
 
     def state(self) -> dict:
         t, L = load(self.path("숫자표.json")), self.numbered("보고서")
         F = facts(t) if t else {}
         ys = sorted(t["표"]["매출"]) if t else []
         return {"안내": NOTE, "열쇠": "인증키" in self.c.keys.has("공시 인증키"), "후보": load(self.path("후보.json")),
-                "숫자표": t and {**{k: t.get(k) for k in ("회사", "구분", "단위", "받은 날", "연습", "설명")}, "해": ys, "줄": [{"이름": k, "값": [F.get(f"{k}@{y}", {}).get("값", "-") for y in ys], "주소": [F.get(f"{k}@{y}", {}).get("출처", [["", ""]])[-1][1] for y in ys]} for k in ["매출", "매출증가율", "매출총이익", "영업이익", "영업이익률", "순이익", "연구개발비", "영업현금흐름"] if any(f"{k}@{y}" in F for y in ys)]},
+                "숫자표": t and {**{k: t.get(k) for k in ("회사", "구분", "단위", "받은 날", "연습", "설명")}, "해": ys, "줄": [{"이름": k, "값": [F.get(f"{k}@{y}", {}).get("값", "-") for y in ys], "주소": [F.get(f"{k}@{y}", {}).get("출처", [["", ""]])[-1][1] for y in ys], "앞 해 주소": [(lambda L: L[0][1] if L[0] != L[-1] else "")(F.get(f"{k}@{y}", {}).get("출처", [["", ""]])) for y in ys]} for k in ["매출", "매출증가율", "매출총이익", "영업이익", "영업이익률", "순이익", "연구개발비", "영업현금흐름"] if any(f"{k}@{y}" in F for y in ys)]},
                 "보고서": [{"번호": r["번호"], "회사": r["회사"], "제목": fill(r["원고"]["제목"], {k: v["값"] for k, v in r["숫자"].items()}), "연습": r.get("연습"), "쓴 때": r["쓴 때"], "검증": r.get("검증"), "숫자 수": len(TAG.findall(json.dumps(r["원고"], ensure_ascii=False)))} for r in L[::-1][:8]],
-                "숫자 시험": load(self.path("숫자시험.json"), []) or [], "관심 기업": [{k: x.get(k) for k in ("회사", "연습", "넣은 때", "본 때")} for x in load(self.path("관심기업.json"), []) or []], "새 공시": (load(self.path("새공시.json"), []) or [])[:12]}
+                "숫자 시험": load(self.path("숫자시험.json"), []) or [], "관심 기업": [{k: x.get(k) for k in ("회사", "연습", "넣은 때", "본 때")} for x in load(self.path("관심기업.json"), []) or []], "새 공시": sorted(load(self.path("새공시.json"), []) or [], key=lambda x: bool(x.get("봄")))[:12], "안 읽은 공시": sum(not x.get("봄") for x in load(self.path("새공시.json"), []) or [])}
 
     def todo(self) -> list:
         out = [{"부서": self.name, "글": f"새 공시를 확인해 주세요: {x['회사']} {x['종류']}"} for x in load(self.path("새공시.json"), []) or [] if not x.get("봄")][:3]

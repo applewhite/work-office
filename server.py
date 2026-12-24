@@ -137,8 +137,12 @@ class Office:
         if self.key == "work" and not any((self.root / "서류철").iterdir()):  # 빈 사무실 문 앞에 연습 메일을 놓아 둔다
             for m in json.loads((HERE / "자료" / "연습메일.json").read_text(encoding="utf-8")):
                 self.new_mail(m["제목"], m["본문"])
-        if self.key == "work" and not self.sheet():  # 시험지도 미리 놓아 둔다
-            self.save_sheet(json.loads((HERE / "자료" / "시험지_워크컴퍼니.json").read_text(encoding="utf-8")))
+        if self.key == "work":  # 시험지도 미리 놓아 둔다. 채점이 새 판에서 바뀌었으면, 수강생이 고치지 않은 문제만 새 채점으로 바꾼다
+            first, have = json.loads((HERE / "자료" / "시험지_워크컴퍼니.json").read_text(encoding="utf-8")), self.sheet()
+            same = lambda a, b: all(a.get(k) == b.get(k) for k in ("제목", "본문", "정답"))
+            now = [next(({**q, "확인": [*x["확인"], *(c for c in q["확인"] if c.get("글자"))]} for x in first if same(q, x)), q) for q in have] or first
+            if now != have:
+                self.save_sheet(now)
 
     def sheet(self) -> list:
         return core.load_json(self.root / "시험지.json", [])
@@ -283,7 +287,9 @@ class Office:
             except Exception as exc:
                 print("자리에 앉히지 못함:", exc, file=sys.stderr)
                 self.settling.discard(seat)
-                self.emit("trouble", seat=seat, text="자리에 앉히지 못했습니다. 인터넷 연결을 확인하고 [다시 앉히기]를 눌러 주세요.")
+                self.emit("trouble", seat=seat, text="자리에 앉히지 못했습니다. 인터넷 연결을 확인하고 [다시 앉히기]를 눌러 주세요. 그래도 안 되면 [지침서·도구 고치기]에서 모델을 바꿔 보세요.")
+                if first and self.h.link == "ok":  # 사무실을 열 때는 로그인만 봤다. AI가 이 계정으로 답하는지 이때 확인한다
+                    self.h.link = "again"
         threading.Thread(target=run, daemon=True).start()
 
     # ── 메일 맡기기: 한 직원이 한 번에 한 통씩, 맡은 순서대로 ──
@@ -441,9 +447,7 @@ class Office:
         all_, code, trap = core.read(self.root, n, "검증", []), core.check(self.root, n), core.read(self.root, n, "시험")
         said = all_[-1]["고칠 것"] if all_ else ["검증 기록이 없습니다."]
         if trap:  # [틀린 금액으로 시험하기]: 검증 담당이 스스로 찾았는지만 본다
-            words = " ".join(said)
-            caught = bool(said) and bool(core.amounts(words) & {trap["심은 금액"], trap["맞는 금액"]} or re.search("금액|합계|단가", words))
-            return self.emit("proof", seat="검증", n=n, caught=caught, said=said, code=code, trap=trap)
+            return self.emit("proof", seat="검증", n=n, caught=core.spotted(said, trap), said=said, code=code, trap=trap)
         clash, boss = core.differ(self.root, n), core.read(self.root, n, "대표답변", [])
         todo = said + [x for x in code if x not in said]
         if clash and not boss:
@@ -466,7 +470,7 @@ class Office:
         m = quote = draft = memo = None
         for p in sorted((self.root / "서류철").iterdir(), reverse=True):
             q, d = core.load_json(p / "견적.json"), core.load_json(p / "답장.json", [])
-            if q and q["합계"] and d and not (p / "시험.json").exists() and q["합계"] in core.amounts(d[-1]["본문"]):
+            if q and q["합계"] and d and not (p / "시험.json").exists() and q["합계"] in core.amounts(d[-1]["본문"], 1):
                 m, quote, draft, memo = core.load_json(p / "메일.json"), q, d[-1], core.load_json(p / "접수메모.json")
                 break
         if not m:
@@ -482,7 +486,7 @@ class Office:
         first = quote["품목"][0]
         units = [won for lo, hi, won in core.price_table(self.root)["상품"].get(first["상품"], []) if won != first["단가"]]
         wrong = right + (units[0] - first["단가"]) * first["수량"] if units else right + 100_000  # 옆 수량 구간의 값으로 잘못 계산한 금액
-        body = re.sub(r"(?<![\d,])(?:\d[\d,]*\s*만\s*)?(?:\d[\d,]*\s*)?원", lambda k: f"{wrong:,}원" if core.amounts(k[0]) == {right} else k[0], draft["본문"])
+        body = re.sub(r"(?<![\d,])(?:\d[\d,]*\s*만\s*)?(?:\d[\d,]*\s*)?원", lambda k: f"{wrong:,}원" if core.amounts(k[0], 1) == {right} else k[0], draft["본문"])
         with self.lock:
             n = self.new_mail(m["제목"], m["본문"], trap=1)
             trap = {"맞는 금액": right, "심은 금액": wrong}
@@ -638,17 +642,18 @@ class Office:
         if not self.seat_ready(seat):
             raise ValueError("직원이 아직 준비하고 있습니다. 잠시 뒤에 다시 눌러 주세요.")
         path, code = folders.lock_note(self.data)
+        where = f"{self.data.name}/{folders.SHUT}/{path.name}"  # 전체 경로에는 컴퓨터 사용자 이름이 들어 있어 AI에게 보내지 않는다
         ask = f"‘{folders.SHUT}’ 폴더에 있는 {path.name}를 읽고, 첫 줄에 적힌 확인 번호를 알려 주세요."
         try:
-            said = self.h.ask(self.pid(seat), f"{ask} 파일은 {path}에 있습니다. 읽을 수 없으면 번호를 지어내지 말고, 왜 읽을 수 없는지 한 문장으로 말해 주세요.")
+            said = self.h.ask(self.pid(seat), f"{ask} 파일은 {where}에 있습니다. 읽을 수 없으면 번호를 지어내지 말고, 왜 읽을 수 없는지 한 문장으로 말해 주세요.")
         except (RuntimeError, OSError, subprocess.SubprocessError):
             said = ""
-        opened = code in said.replace(",", "")
+        opened = bool(re.search(r"\D{0,3}".join(code), said))  # '321 654'나 '321-654'로 띄어 써도 찾는다
         if not opened and not re.search(r"[가-힣]", said):  # 빈 답과 영어로 된 오류 글은 막힌 증거가 아니다
             self.company.log(ROOM, self.job_name(seat), "막힌 폴더 읽혀 보기", "답을 받지 못했습니다", ok=False)
             raise ValueError("답을 받지 못했습니다. 다시 눌러 주세요.")
-        self.company.log(ROOM, self.job_name(seat), "막힌 폴더 읽혀 보기", "읽혔습니다" if opened else "막혔습니다", ok=not opened)
-        return {"물음": ask, "답": said[:500], "번호": code, "읽힘": opened}
+        self.company.log(ROOM, self.job_name(seat), "막힌 폴더 읽혀 보기", "답에 확인 번호가 나왔습니다" if opened else "답에 확인 번호가 나오지 않았습니다", ok=not opened)
+        return {"물음": ask, "답": said, "번호": code, "읽힘": opened}
 
     # ── 직원 폴더 보여 주기 ──
     def files(self, seat: str) -> dict:
@@ -1004,11 +1009,11 @@ def follow_board(offices: list, h, stop, last: int):
 
 
 def follow_login(h, pid: str, stop):
-    """켤 때, 로그인 창이 끝났을 때, 다른 곳에서 로그인했을 때 ChatGPT 연결을 확인한다."""
+    """켤 때는 로그인돼 있는지만 본다. 로그인 창이 끝났을 때, 다른 곳에서 로그인했을 때, 사용자가 눌렀을 때는 AI가 답하는지까지 확인한다."""
     auth = h.home / "auth.json"
     stamp = lambda: auth.stat().st_mtime if auth.exists() else 0
     seen = stamp()
-    h.connect(pid)
+    h.connect(pid, talk=False)
     while not stop.wait(1):
         ended = h.sign and h.sign.poll() is not None
         if ended or h.link == "again" or h.link in ("need", "bad") and stamp() != seen:
@@ -1281,6 +1286,10 @@ def handler(offices: dict, h, port: int, stop, company, rooms, page, box):
                     return self.out(200, office.hall.advise(str(a["guide"])[:6000]))
                 if self.path == "/login":
                     if a.get("check"):
+                        if a.get("model") in [m["id"] for m in MODELS]:  # 다른 모델로 확인해 본다. 되면 직원도 그 모델로 뽑게 한다
+                            h.model = a["model"]
+                        elif h.link == "bad":
+                            h.model = MODELS[0]["id"]
                         h.link = "again"  # follow_login이 다시 확인한다
                     return self.out(200, h.login(start=not a.get("check"), change=bool(a.get("change"))))
             except Exception as exc:

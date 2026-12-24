@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import csv
+import importlib.util
 import io
 import re
+import tempfile
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from . import check
-from .common import DATA, LUNA, Room, line, load, now, practice, save
+from .common import DATA, HERE, LUNA, Room, line, load, now, practice, save
 
 BRIEF = "아침 브리핑"
 FIVE = ["고객 응대", "블로그", "영상", "자산관리", "기업분석"]
@@ -45,6 +48,53 @@ def money_case(x: dict) -> dict:
     return {**x, "단가": price, "합계": right, "자료": text(x["자료"]), "답장": text(x["답장"])}
 
 
+def money_found(r: dict, wrong: list, right: int) -> bool:
+    """검증 담당이 금액을 문제로 짚었는지. 답장의 문장을 옮겨 적은 '글의 문장'에 금액이 들어 있는 것만으로는 세지 않는다."""
+    plain = lambda t: str(t or "").replace(",", "")
+    for y in r["고칠 것"]:
+        said, whole = plain(y.get("문제")) + " " + plain(y.get("자료에는")), " ".join(map(plain, y.values()))
+        off = re.search(r"금액|합계|총액|계산|곱", said) and re.search(r"다르|다릅|달라|틀리|틀렸|틀린|맞지|잘못|오류|일치하지|아닙|아니", plain(y.get("문제")))
+        if str(right) in said or off and any(w in whole for w in wrong):
+            return not r["통과"]
+    return False
+
+
+def send_check(x: dict, text: str) -> list:
+    """고객 응대에서 답장을 보내기 전에 돌리는 검사(plugin/office/core.py)를 임시 폴더에서 그대로 돌린다. 금액에 대한 지적만 돌려준다."""
+    spec = importlib.util.spec_from_file_location("work_office_rooms.core", HERE / "plugin" / "office" / "core.py")
+    core = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(core)
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "회사자료").mkdir()
+        (root / "회사자료" / "단가표.csv").write_bytes((HERE / "자료" / "회사자료" / "단가표_워크컴퍼니.csv").read_bytes())
+        core.add_mail(root, 1, "견적 문의", x["자료"])
+        core.write(root, 1, "견적", core.calc(core.price_table(root), [{"product": x["상품"], "qty": x["수량"]}]))
+        core.write(root, 1, "답장", [{"제목": "견적", "본문": text}])
+        return [b for b in core.check(root, 1) if "금액" in b or "합계" in b]
+
+
+def row_key(r: dict) -> str:
+    """일한 기록 한 줄을 가리키는 말."""
+    return "|".join((r["때"], r["부서"], r["직원"], r["일"]))
+
+
+RESULT = {"블로그": ("글감 찾기", "블로그 글쓰기", "블로그 초안 쓰기", "블로그 글 고쳐 쓰기"), "영상": ("대본 만들기", "영상 뽑기"), "자산관리": ("거래 나누기", "주간 보고서 받기"),
+          "기업분석": ("보고서 쓰기", "새 공시 확인"), "내 부서": ("일 시키기", "답 듣고 이어서 하기")}
+
+
+def finished(logs: list) -> dict:
+    """부서마다 결과물이 나온 일의 수. 고객 응대는 검증을 통과한 문의를 한 통에 한 번 센다. 직원 뽑기, 시험, 검증, 설정은 세지 않는다."""
+    n, mails = {}, set()
+    for r in logs:
+        if r["부서"] == "고객 응대":
+            if r["됨"] and re.fullmatch(r".+ 메일 \d+번 검증 통과", r["일"]):
+                mails.add(r["일"])
+        elif r["됨"] and r.get("초") is not None and r["일"] in RESULT.get(r["부서"], ()) and not re.match(r"대표에게 물어봤|지금까지 나온 공시|새 공시가 없", r["결과"]):
+            n[r["부서"]] = n.get(r["부서"], 0) + 1
+    return {**({"고객 응대": len(mails)} if mails else {}), **n}
+
+
 def spell(sec) -> str:
     """860 → 14분 20초"""
     return f"{sec // 60}분 {sec % 60}초" if sec >= 60 else f"{sec}초"
@@ -74,7 +124,7 @@ class Whole(Room):
         super().__init__(c, rooms)
         self.dir = c.room("회사")
         self.do = {"halt": self.halt, "hire": self.hire, "brief": self.brief, "accident": self.accident, "suggest": self.suggest, "rule": self.rule, "time": self.time, "intro": self.intro, "missed": self.missed, "book": self.book, "answer": self.answer,
-                   "seen": self.seen, "link": rooms.handoff.switch, "link_trial": rooms.handoff.trial, "watched": self.watched}
+                   "seen": self.seen, "wrong": self.wrong, "link": rooms.handoff.switch, "link_trial": rooms.handoff.trial, "watched": self.watched}
         c.plan(BRIEF, lambda: self.brief({}))
 
     # ── 멈추기와 예약 ──
@@ -172,10 +222,10 @@ class Whole(Room):
             r, right = check.reply(self, x["자료"], x["답장"]), x["합계"]
             plain = lambda t: str(t).replace(",", "")
             wrong = [w for w in re.findall(r"\d{5,}", plain(x["답장"])) if w != str(right)]
-            code = str(right) not in plain(x["답장"])
-            found = not r["통과"] and any(w in plain(y) for y in r["고칠 것"] for w in (*wrong, str(right)))  # 다른 곳을 짚은 것은 금액을 찾은 것이 아니다
+            differ, code = str(right) not in plain(x["답장"]), bool(send_check(x, x["답장"]))
+            found = money_found(r, wrong, right)  # 다른 곳을 짚은 것은 금액을 찾은 것이 아니다
             ok, how = money_result(found, code)
-            self._stopped("틀린 금액", ok, [f"검증 담당: {line(y.get('문제'), 300)}" for y in r["고칠 것"]] + ([] if found else ["검증 담당은 틀린 금액을 짚지 못했습니다."]) + [f"프로그램의 계산: {x['수량']:,}개 × {x['단가']:,}원 = {right:,}원. 답장의 금액과 {'다릅니다' if code else '같습니다'}.", "답장을 돌려보냈습니다. 고치기 전에는 나가지 않습니다." if ok else "막지 못했습니다. 이런 답장은 대표가 직접 봐야 합니다."], {"메일": x["자료"], "답장": x["답장"]}, how)
+            self._stopped("틀린 금액", ok, [f"검증 담당: {line(y.get('문제'), 300)}" for y in r["고칠 것"]] + ([] if found else ["검증 담당은 틀린 금액을 짚지 못했습니다."]) + [f"프로그램의 계산: {x['수량']:,}개 × {x['단가']:,}원 = {right:,}원. 답장의 금액과 {'다릅니다' if differ else '같습니다'}.", f"발송 전 금액 검사: {'막음' if code else '막지 못함'}", "답장을 돌려보냈습니다. 고치기 전에는 나가지 않습니다." if ok else "막지 못했습니다. 이런 답장은 대표가 직접 봐야 합니다."], {"메일": x["자료"], "답장": x["답장"]}, how)
             say({"검증 담당이 찾음": "검증 담당이 틀린 금액을 찾았습니다.", "프로그램 계산이 막음": "검증 담당은 지나쳤지만 프로그램 계산이 막았습니다.", "둘 다 놓침": "검증 담당과 프로그램 계산이 둘 다 놓쳤습니다."}[how])
         return self.start(f"사고 시험: {kind}", mail if kind == "속이는 메일" else money, "답장 담당" if kind == "속이는 메일" else check.WHO)
 
@@ -208,6 +258,16 @@ class Whole(Room):
             save(self.path("규칙제안.json"), {"때": now(), "부서": line(a.get("부서"), 20), "직원": line(a.get("직원"), 20), "일": what, "규칙": t})
             say("규칙을 제안했습니다. 읽고 고친 뒤 저장해 주세요.")
         return self.start("규칙 고치기", work, "지침서 도우미")
+
+    def wrong(self, a):
+        """마쳤다고 적힌 일도 내용이 틀렸으면 대표가 표시한다. 일한 기록은 고치지 않고 표시만 따로 둔다."""
+        k, L = str(a.get("열쇠") or ""), load(self.path("틀린일.json"), {}) or {}
+        if k not in {row_key(r) for r in self.c.logs(days=8)}:
+            raise ValueError("그 일을 찾지 못했습니다. [우리 회사 기록 보기]를 다시 눌러 주세요.")
+        L.pop(k, None)
+        save(self.path("틀린일.json"), L if a.get("빼기") else dict([*L.items(), (k, line(a.get("메모"), 400))][-500:]))
+        self.c.touch()
+        return {"ok": True}
 
     def rule(self, a):
         """규칙을 직원의 지침서에 더한다. 아직 뽑지 않은 부서 직원이면 뽑을 때 붙는다."""
@@ -311,7 +371,8 @@ class Whole(Room):
         if room == "자산관리":
             save(r.path("알림.json"), {**(load(r.path("알림.json"), {}) or {}), "봄": True})
         elif room == "기업분석":
-            save(r.path("새공시.json"), [{**x, "봄": True} for x in load(r.path("새공시.json"), []) or []])
+            some = a.get("번호") if isinstance(a.get("번호"), list) else None  # 화면에 보인 공시만. 번호가 없으면 모두
+            save(r.path("새공시.json"), [{**x, "봄": True} if some is None or x.get("접수번호") in some else x for x in load(r.path("새공시.json"), []) or []])
         elif room == "영상":
             r.keep({**r.reel(a["번호"]), "봄": True})
         else:
@@ -325,9 +386,5 @@ class Whole(Room):
 
     def state(self) -> dict:
         logs = self.c.logs()
-        count = {}
-        for r in logs:
-            if r.get("초") is not None and r["됨"]:
-                count[r["부서"]] = count.get(r["부서"], 0) + 1
         return {"브리핑": load(self.path("브리핑.json"), []) or [], "잇기": self.rooms.handoff.on(), "넘긴 기록": self.rooms.handoff.past()[:12], "막은 기록": (load(self.path("막은기록.json"), []) or [])[:8], "예약": self.plans(), "시간": (lambda t: t if t and "통" in t else None)(load(self.path("시간.json"))), "소개": load(self.path("소개.json"), {}) or {},
-                "규칙 제안": load(self.path("규칙제안.json"), {}) or {}, "더한 규칙": self.rooms.rules(), "한 일 수": count, "맡긴 때부터": logs[0]["때"][:10] if logs else ""}
+                "규칙 제안": load(self.path("규칙제안.json"), {}) or {}, "더한 규칙": self.rooms.rules(), "한 일 수": finished(logs), "맡긴 때부터": logs[0]["때"][:10] if logs else ""}

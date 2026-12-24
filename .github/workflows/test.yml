@@ -22,3 +22,6 @@ jobs:
       - run: python -B tests/box_smoke.py
       - run: python -B tests/office_smoke.py
       - run: python -B tests/map_flow.py
+      - run: python -B tests/grade_test.py
+      - run: python -B tests/map_fix.py
+      - run: python -B tests/map_asset_check.py
