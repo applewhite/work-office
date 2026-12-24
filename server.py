@@ -690,11 +690,11 @@ class Office:
         if e["kind"] == "tool_start":
             return self.emit("open", seat=seat, n=n) if tool == "open_file" else None
         self.emit("act", seat=seat, n=n, tool=tool, stopped=bool(e.get("stopped")))
+        if e.get("stopped"):  # 막은 일은 늦게 읽혀도 기록에 남긴다. 윈도우에서는 메일이 다음 자리로 넘어간 뒤에 읽힐 때가 있다
+            return self.emit("stop", seat=seat, n=n, tool=tool, text=(e["result"] or {}).get("error", ""), said=a.get("summary"))
         if past:
             return None
-        if e.get("stopped"):
-            self.emit("stop", seat=seat, n=n, tool=tool, text=(e["result"] or {}).get("error", ""), said=a.get("summary"))
-        elif tool == "write_memo" and e["ok"]:
+        if tool == "write_memo" and e["ok"]:
             self._show("memo", seat, n, e["result"].get("접수 메모"))
         elif tool == "price_lookup" and e["ok"] and seat == "견적":
             self._show("quote", seat, n, {"글": e["result"]["계산"], "합계": core.read(self.root, n, "견적")["합계"]})
